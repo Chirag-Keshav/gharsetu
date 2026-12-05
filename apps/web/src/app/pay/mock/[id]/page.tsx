@@ -43,7 +43,7 @@ function MockPayInner() {
         ) : data ? (
           <div className="mt-4 space-y-4">
             <p className="text-sm text-muted">Reference {sp.get('ref')}</p>
-            <p className="text-3xl font-semibold">{inr(data.amountPaise, true)}</p>
+            <p className="font-display text-4xl tabular-nums">{inr(data.amountPaise, true)}</p>
             {data.status !== 'PENDING' ? (
               <Alert tone="info">This payment is already {data.status.toLowerCase()}.</Alert>
             ) : (

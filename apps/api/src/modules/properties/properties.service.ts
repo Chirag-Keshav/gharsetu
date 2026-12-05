@@ -23,6 +23,7 @@ import { PrismaService, type Db } from '../../core/prisma.service';
 import { RecordsService } from '../../core/records.service';
 import { iso } from '../../core/serialize';
 import { AttachmentsService } from '../attachments/attachments.service';
+import type { PublicVariants } from '../listings/listing-serializers';
 
 const OPEN_REQUEST = { notIn: ['REJECTED', 'CANCELLED', 'NOT_SERVICEABLE', 'WORK_ORDER_CREATED'] as RequestStatus[] };
 const OPEN_WORK_ORDER = { notIn: ['COMPLETED', 'CANCELLED'] as WorkOrderStatus[] };
@@ -78,17 +79,37 @@ export class PropertiesService {
   async list(actor: UserActor, includeArchived = false) {
     const rows = await this.prisma.property.findMany({
       where: { ownerUserId: actor.userId, ...(includeArchived ? {} : { status: 'ACTIVE' }) },
-      include: { listing: { select: { id: true, status: true, reference: true } } },
+      include: {
+        listing: { select: { id: true, status: true, reference: true, photos: { where: { isCover: true }, select: { publicVariants: true }, take: 1 } } },
+      },
       orderBy: { createdAt: 'desc' },
       take: 100,
     });
-    const counts = await this.prisma.serviceRequest.groupBy({
-      by: ['propertyId'],
-      where: { ownerUserId: actor.userId, status: OPEN_REQUEST },
-      _count: true,
-    });
+    const today = isoToDate(istDateOf(this.clock.now()));
+    const [counts, stays] = await Promise.all([
+      this.prisma.serviceRequest.groupBy({
+        by: ['propertyId'],
+        where: { ownerUserId: actor.userId, status: OPEN_REQUEST },
+        _count: true,
+      }),
+      this.prisma.booking.groupBy({
+        by: ['listingId'],
+        where: { listing: { property: { ownerUserId: actor.userId } }, status: 'CONFIRMED', checkOutDate: { gt: today } },
+        _count: true,
+      }),
+    ]);
     const open = new Map(counts.map((c) => [c.propertyId, c._count]));
-    return { items: rows.map((p) => ({ ...this.serialize(p), openRequests: open.get(p.id) ?? 0 })), nextCursor: null };
+    const upcoming = new Map(stays.map((s) => [s.listingId, s._count]));
+    return {
+      items: rows.map((p) => ({
+        ...this.serialize(p),
+        openRequests: open.get(p.id) ?? 0,
+        upcomingStays: p.listing ? (upcoming.get(p.listing.id) ?? 0) : 0,
+        // Only a published listing's cover has public variants, so nothing private is exposed here.
+        coverPhotoUrl: (p.listing?.photos[0]?.publicVariants as PublicVariants | null | undefined)?.sm.url ?? null,
+      })),
+      nextCursor: null,
+    };
   }
 
   async create(actor: UserActor, input: z.infer<typeof propertyCreateSchema>) {

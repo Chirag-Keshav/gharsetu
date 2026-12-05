@@ -22,7 +22,7 @@ function Trips() {
   const [scope, setScope] = useState<'upcoming' | 'past' | 'all'>('upcoming');
   const { data, error, isLoading } = useApi<{ items: BookingSummary[] }>(`/bookings?scope=${scope}&limit=50`);
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <PageHeader title="My trips" actions={<LinkButton href="/search">Find a stay</LinkButton>} />
       <Tabs
         tabs={[
@@ -36,26 +36,24 @@ function Trips() {
       {isLoading && <Loading />}
       <ErrorAlert error={error} />
       {data && data.items.length === 0 && <Empty title="No trips here yet" action={<LinkButton href="/search">Explore stays</LinkButton>} />}
-      <ul className="grid gap-4 sm:grid-cols-2">
+      <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
         {data?.items.map((b) => (
           <li key={b.id}>
-            <Link href={`/trips/${b.id}`} className="flex gap-3 rounded-xl border border-line bg-surface p-3 transition hover:border-brand">
-              {b.listing.coverPhoto ? (
-                // eslint-disable-next-line @next/next/no-img-element -- public variant
-                <img src={b.listing.coverPhoto.sm.url} alt="" width={120} height={80} loading="lazy" className="h-20 w-28 shrink-0 rounded-lg object-cover" />
-              ) : (
-                <div className="h-20 w-28 shrink-0 rounded-lg bg-surface-2" />
-              )}
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="truncate font-medium">{b.listing.title}</p>
+            <Link href={`/trips/${b.id}`} className="group block">
+              <div className="vignette aspect-[4/3] rounded-2xl bg-surface-2 [--vignette:0.32]">
+                {b.listing.coverPhoto && (
+                  // eslint-disable-next-line @next/next/no-img-element -- public variant
+                  <img src={b.listing.coverPhoto.sm.url} alt="" width={480} height={320} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none" />
+                )}
+                <span className="absolute left-3 top-3 z-10 rounded-md bg-surface/90">
                   <StatusBadge status={b.status} />
-                </div>
-                <p className="text-sm text-muted">{b.listing.publicAreaLabel}</p>
-                <p className="mt-1 text-sm">
-                  {dateLabel(b.checkIn, { year: undefined })} → {dateLabel(b.checkOut)} · {inr(b.totalPaise)}
-                </p>
+                </span>
               </div>
+              <p className="mt-4 text-sm text-muted">{b.listing.publicAreaLabel}</p>
+              <p className="mt-1 font-display text-[1.35rem] leading-snug decoration-1 underline-offset-4 group-hover:underline">{b.listing.title}</p>
+              <p className="mt-1 text-sm">
+                {dateLabel(b.checkIn, { year: undefined })} → {dateLabel(b.checkOut)} <span className="text-muted">·</span> <span className="font-semibold tabular-nums">{inr(b.totalPaise)}</span>
+              </p>
             </Link>
           </li>
         ))}

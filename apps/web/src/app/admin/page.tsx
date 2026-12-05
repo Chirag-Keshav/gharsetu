@@ -1,9 +1,9 @@
 'use client';
 import Link from 'next/link';
 import { AI_LABEL, statusLabel } from '@propcare/shared';
-import { Badge, Button, Card, ErrorAlert, Loading, PageHeader, Stat } from '@/components/ui';
+import { AiMark, Badge, Button, Card, Chevron, ErrorAlert, Figure, Figures, Loading, PageHeader } from '@/components/ui';
 import { post, useApi } from '@/lib/api';
-import { ago } from '@/lib/format';
+import { ago, type Tone } from '@/lib/format';
 import { entityHref } from '@/lib/admin';
 import { useAction } from '@/lib/use-action';
 
@@ -17,6 +17,7 @@ interface Dashboard {
     blockedWorkOrders: Array<{ id: string; reference: string; reason: string | null }>;
     openIssues: Array<{ id: string; reference: string; ageHours: number; subjectType: string }>;
   };
+  labels: Record<string, { title: string; place: string | null }>;
   alerts: Array<{ id: string; type: string; entityType: string; entityId: string; createdAt: string }>;
 }
 
@@ -36,83 +37,95 @@ interface Briefing {
   } | null;
 }
 
-function BriefingCard() {
+interface QueueItem {
+  id: string;
+  href: string;
+  kind: string;
+  tone: Tone;
+  title: string;
+  place: string | null;
+  reference: string;
+  meta: string;
+}
+
+const age = (hours: number) => (hours < 48 ? `${hours}h waiting` : `${Math.round(hours / 24)} days waiting`);
+
+/** One ranked list: safety first, then anything with a deadline, then the oldest waiting work. */
+function workQueue(d: Dashboard): QueueItem[] {
+  const a = d.attention;
+  const label = (id: string, fallback: string) => d.labels[id] ?? { title: fallback, place: null };
+  const items: QueueItem[] = [
+    ...a.safetyRequests.map((r) => ({ id: r.id, href: `/admin/requests/${r.id}`, kind: 'Safety', tone: 'danger' as const, ...label(r.id, r.reference), reference: r.reference, meta: `${age(r.ageHours)}${r.unassigned ? ', unassigned' : ''}` })),
+    ...a.expiringBookingRequests.map((b) => ({ id: b.id, href: `/admin/bookings/${b.id}`, kind: 'Booking request', tone: 'warn' as const, ...label(b.id, b.reference), reference: b.reference, meta: b.hoursLeft === null ? '' : `${b.hoursLeft}h left` })),
+    ...a.blockedWorkOrders.map((w) => ({ id: w.id, href: `/admin/work-orders/${w.id}`, kind: 'Blocked work', tone: 'warn' as const, ...label(w.id, w.reference), reference: w.reference, meta: w.reason ? statusLabel(w.reason) : '' })),
+    ...a.unclaimedRequests.map((r) => ({ id: r.id, href: `/admin/requests/${r.id}`, kind: 'New request', tone: 'info' as const, ...label(r.id, r.reference), reference: r.reference, meta: `${age(r.ageHours)}, ${statusLabel(r.urgency).toLowerCase()}` })),
+    ...a.oldestListings.map((l) => ({ id: l.id, href: `/admin/listings/${l.id}`, kind: 'Listing review', tone: 'neutral' as const, ...label(l.id, l.reference), reference: l.reference, meta: `${age(l.waitingHours)}${l.propertyVerified ? '' : ', property unverified'}` })),
+    ...a.openIssues.map((i) => ({ id: i.id, href: `/issues/${i.id}`, kind: 'Issue', tone: 'neutral' as const, title: `Issue about a ${statusLabel(i.subjectType).toLowerCase()}`, place: null, reference: i.reference, meta: age(i.ageHours) })),
+  ];
+  // A safety request can also be among the oldest new ones; keep its first (highest) position.
+  return items.filter((item, i) => items.findIndex((x) => x.id === item.id) === i);
+}
+
+function BriefingPanel() {
   const { data, mutate } = useApi<Briefing>('/admin/ai/briefing', { refreshInterval: (d) => (d?.briefing?.status === 'PENDING' ? 2000 : 0) });
   const { busy, error, run } = useAction();
   if (!data?.aiEnabled) return null;
   const b = data.briefing;
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2 font-semibold">
-          ✨ Daily briefing <Badge tone="info">{AI_LABEL}</Badge>
-        </span>
-      }
-      actions={
+    <section aria-labelledby="briefing" className="rounded-xl border border-ai/25 bg-ai-soft/50">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-ai/15 px-5 py-3.5">
+        <div>
+          <h2 id="briefing" className="flex items-center gap-2 text-[15px] font-semibold text-ai">
+            <AiMark /> Daily briefing
+          </h2>
+          <p className="mt-0.5 text-xs text-ai/80">{AI_LABEL}</p>
+        </div>
         <Button size="sm" variant="ai" busy={busy === 'refresh'} onClick={() => run('refresh', async () => { await post('/admin/ai/briefing/refresh'); await mutate(); })}>
           Refresh
         </Button>
-      }
-    >
-      {!b && <p className="text-sm text-muted">No briefing yet today.</p>}
-      {b?.status === 'PENDING' && <p className="text-sm text-muted" role="status">Preparing…</p>}
-      {b?.output && (
-        <div className="space-y-3 text-sm">
-          <p>{b.output.summary}</p>
-          {b.output.risks.length > 0 && (
-            <ul className="space-y-1">
-              {b.output.risks.map((r, i) => (
-                <li key={i} className="flex gap-2">
-                  <Badge tone={r.severity === 'HIGH' ? 'danger' : r.severity === 'MEDIUM' ? 'warn' : 'neutral'}>{statusLabel(r.severity)}</Badge> {r.label}
-                </li>
-              ))}
-            </ul>
-          )}
-          {b.output.suggestedActions.length > 0 && (
-            <div>
-              <p className="mb-1 font-medium">Suggested next steps</p>
-              <ol className="space-y-1">
-                {[...b.output.suggestedActions]
-                  .sort((x, y) => x.priority - y.priority)
-                  .map((a, i) => (
-                    <li key={i}>
-                      <Link href={entityHref(a.entityType, a.entityId)} className="underline">
-                        {a.label}
-                      </Link>
-                      <span className="text-muted"> — {a.rationale}</span>
-                    </li>
-                  ))}
-              </ol>
-            </div>
-          )}
-          <p className="text-xs text-muted">
-            Generated {ago(b.createdAt)}. Suggestions only — nothing changes until you act.
+      </header>
+      <div className="px-5 py-4 text-sm">
+        {!b && <p className="text-muted">No briefing yet today.</p>}
+        {b?.status === 'PENDING' && (
+          <p className="text-muted" role="status">
+            Preparing…
           </p>
-        </div>
-      )}
-      <ErrorAlert error={error} />
-    </Card>
-  );
-}
-
-function AttentionList({ title, items }: { title: string; items: Array<{ href: string; label: string; meta: string }> }) {
-  return (
-    <Card title={title} padded={false}>
-      {items.length === 0 ? (
-        <p className="p-4 text-sm text-muted">Nothing waiting.</p>
-      ) : (
-        <ul className="divide-y divide-line text-sm">
-          {items.map((i) => (
-            <li key={i.href}>
-              <Link href={i.href} className="flex justify-between gap-2 px-4 py-2 hover:bg-surface-2">
-                <span className="font-medium">{i.label}</span>
-                <span className="text-muted">{i.meta}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
+        )}
+        {b?.output && (
+          <div className="space-y-4">
+            <p className="leading-relaxed">{b.output.summary}</p>
+            {b.output.risks.length > 0 && (
+              <ul className="space-y-1.5">
+                {b.output.risks.map((r, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <Badge tone={r.severity === 'HIGH' ? 'danger' : r.severity === 'MEDIUM' ? 'warn' : 'neutral'}>{statusLabel(r.severity)}</Badge> <span>{r.label}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {b.output.suggestedActions.length > 0 && (
+              <div>
+                <p className="mb-1.5 font-medium">Suggested next steps</p>
+                <ol className="space-y-2">
+                  {[...b.output.suggestedActions]
+                    .sort((x, y) => x.priority - y.priority)
+                    .map((a, i) => (
+                      <li key={i}>
+                        <Link href={entityHref(a.entityType, a.entityId)} className="font-medium text-ink underline decoration-ai/40 underline-offset-4 hover:decoration-ai">
+                          {a.label}
+                        </Link>
+                        <span className="block text-muted">{a.rationale}</span>
+                      </li>
+                    ))}
+                </ol>
+              </div>
+            )}
+            <p className="text-xs text-muted">Generated {ago(b.createdAt)}. Suggestions only: nothing changes until you act.</p>
+          </div>
+        )}
+        <ErrorAlert error={error} />
+      </div>
+    </section>
   );
 }
 
@@ -122,41 +135,88 @@ export default function AdminDashboard() {
   if (isLoading) return <Loading />;
   if (error || !data) return <ErrorAlert error={error} />;
   const q = data.queues;
-  const a = data.attention;
+  const queue = workQueue(data);
+  // Smaller queues that still need someone, shown only when non-zero.
+  const alsoWaiting = [
+    [q.workOrdersAwaitingApproval, 'work order', 'to approve', '/admin/work-orders?status=SUBMITTED_FOR_REVIEW'],
+    [q.blockedWorkOrders, 'blocked work order', '', '/admin/work-orders?status=BLOCKED'],
+    [q.verificationsPending, 'verification', 'pending', '/admin/verifications'],
+    [q.openIssues, 'open issue', '', '/admin/issues'],
+    [q.payoutsEligible, 'payout', 'ready to pay', '/admin/payouts?status=ELIGIBLE'],
+    [q.payoutsOnHold, 'payout', 'on hold', '/admin/payouts?status=ON_HOLD'],
+    [q.bookingsAwaitingPayment, 'booking', 'awaiting payment', '/admin/bookings?status=AWAITING_PAYMENT'],
+  ].filter(([n]) => Number(n) > 0) as Array<[number, string, string, string]>;
+
   return (
     <>
-      <PageHeader title="Operations" />
-      <div className="mb-6 grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
-        <Stat label="Safety requests" value={q.safetyRequests} tone={q.safetyRequests ? 'danger' : undefined} href="/admin/requests?safety=true" />
-        <Stat label="Open requests" value={q.openRequests} href="/admin/requests" />
-        <Stat label="Listings to review" value={q.listingsAwaitingReview} hint={q.editedListings ? `${q.editedListings} edited` : undefined} href="/admin/listings" />
-        <Stat label="Verifications" value={q.verificationsPending} href="/admin/verifications" />
-        <Stat label="Booking requests" value={q.bookingsRequested} hint={q.bookingRequestsNearExpiry ? `${q.bookingRequestsNearExpiry} expiring soon` : undefined} tone={q.bookingRequestsNearExpiry ? 'warn' : undefined} href="/admin/bookings?status=REQUESTED" />
-        <Stat label="Open issues" value={q.openIssues} href="/admin/issues" />
-        <Stat label="Blocked work" value={q.blockedWorkOrders} tone={q.blockedWorkOrders ? 'warn' : undefined} href="/admin/work-orders?status=BLOCKED" />
-        <Stat label="Awaiting approval" value={q.workOrdersAwaitingApproval} href="/admin/work-orders?status=SUBMITTED_FOR_REVIEW" />
-        <Stat label="Payouts eligible" value={q.payoutsEligible} href="/admin/payouts?status=ELIGIBLE" />
-        <Stat label="Payouts on hold" value={q.payoutsOnHold} href="/admin/payouts?status=ON_HOLD" />
-        <Stat label="Awaiting payment" value={q.bookingsAwaitingPayment} />
-        <Stat label="Alerts" value={q.unresolvedAlerts} tone={q.unresolvedAlerts ? 'warn' : undefined} />
-      </div>
-      <div className="grid gap-6 xl:grid-cols-[1fr_420px]">
-        <div className="grid gap-4 md:grid-cols-2">
-          <AttentionList title="Safety first" items={a.safetyRequests.map((r) => ({ href: `/admin/requests/${r.id}`, label: r.reference, meta: `${r.ageHours}h${r.unassigned ? ' · unassigned' : ''}` }))} />
-          <AttentionList title="Oldest new requests" items={a.unclaimedRequests.map((r) => ({ href: `/admin/requests/${r.id}`, label: r.reference, meta: `${r.ageHours}h · ${statusLabel(r.urgency)}` }))} />
-          <AttentionList title="Booking requests expiring" items={a.expiringBookingRequests.map((b) => ({ href: `/admin/bookings/${b.id}`, label: b.reference, meta: b.hoursLeft === null ? '' : `${b.hoursLeft}h left` }))} />
-          <AttentionList title="Listings waiting" items={a.oldestListings.map((l) => ({ href: `/admin/listings/${l.id}`, label: l.reference, meta: `${l.waitingHours}h${l.propertyVerified ? '' : ' · unverified'}` }))} />
-          <AttentionList title="Blocked work orders" items={a.blockedWorkOrders.map((w) => ({ href: `/admin/work-orders/${w.id}`, label: w.reference, meta: statusLabel(w.reason) }))} />
-          <AttentionList title="Open issues" items={a.openIssues.map((i) => ({ href: `/issues/${i.id}`, label: i.reference, meta: `${i.ageHours}h · ${statusLabel(i.subjectType)}` }))} />
-        </div>
-        <div className="space-y-4">
-          <BriefingCard />
+      <PageHeader
+        title="Operations"
+        subtitle={new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' })}
+      />
+      <Figures className="mb-4">
+        <Figure label="Safety requests" value={q.safetyRequests} href="/admin/requests?safety=true" note={q.safetyRequests ? 'Handle these first' : undefined} noteTone="danger" />
+        <Figure label="Open requests" value={q.openRequests} href="/admin/requests" />
+        <Figure label="Booking requests" value={q.bookingsRequested} href="/admin/bookings?status=REQUESTED" note={q.bookingRequestsNearExpiry ? `${q.bookingRequestsNearExpiry} expiring within 4 hours` : undefined} />
+        <Figure label="Listings to review" value={q.listingsAwaitingReview} href="/admin/listings" note={q.editedListings ? `${q.editedListings} edited since review` : undefined} />
+      </Figures>
+      {alsoWaiting.length > 0 && (
+        <p className="mb-10 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
+          <span>Also waiting:</span>
+          {alsoWaiting.map(([n, noun, rest, href]) => (
+            <Link key={href} href={href} className="text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
+              {n} {noun}
+              {n === 1 ? '' : 's'}
+              {rest && ` ${rest}`}
+            </Link>
+          ))}
+        </p>
+      )}
+
+      <div className="grid gap-8 xl:grid-cols-[1fr_400px]">
+        <section aria-labelledby="queue" className="min-w-0">
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <h2 id="queue" className="font-display text-2xl">
+              Work queue
+            </h2>
+            <p className="text-sm text-muted">Highest priority first</p>
+          </div>
+          {queue.length === 0 ? (
+            <p className="rounded-xl border border-line bg-surface px-5 py-4 text-sm text-muted">The queue is clear.</p>
+          ) : (
+            <ol className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+              {queue.map((item) => (
+                <li key={item.id}>
+                  <Link href={item.href} className="group grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-5 py-3.5 transition-colors hover:bg-surface-2 sm:grid-cols-[8.5rem_1fr_auto_auto]">
+                    <span className="col-span-2 sm:col-span-1">
+                      <Badge tone={item.tone}>
+                        <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
+                        {item.kind}
+                      </Badge>
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{item.title}</span>
+                      <span className="block truncate text-sm text-muted">
+                        {item.reference}
+                        {item.place && `, ${item.place}`}
+                      </span>
+                    </span>
+                    <span className="hidden text-right text-sm tabular-nums text-muted sm:block">{item.meta}</span>
+                    <Chevron />
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+
+        <div className="space-y-6">
+          <BriefingPanel />
           <Card title="Alerts" padded={false}>
-            {data.alerts.length === 0 && <p className="p-4 text-sm text-muted">No open alerts.</p>}
+            {data.alerts.length === 0 && <p className="p-5 text-sm text-muted">No open alerts.</p>}
             <ul className="divide-y divide-line text-sm">
               {data.alerts.map((al) => (
-                <li key={al.id} className="flex items-center justify-between gap-2 px-4 py-2">
-                  <Link href={entityHref(al.entityType, al.entityId)} className="underline">
+                <li key={al.id} className="flex items-center justify-between gap-2 px-5 py-2.5">
+                  <Link href={entityHref(al.entityType, al.entityId)} className="font-medium underline-offset-4 hover:underline">
                     {statusLabel(al.type)}
                   </Link>
                   <span className="flex items-center gap-2 text-muted">

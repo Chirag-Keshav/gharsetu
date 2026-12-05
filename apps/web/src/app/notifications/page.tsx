@@ -17,7 +17,7 @@ interface Note {
 function Notifications() {
   const { data, error, isLoading, mutate } = useApi<{ items: Note[]; unread: number }>('/notifications?limit=50');
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
       <PageHeader
         title="Notifications"
         subtitle={data ? `${data.unread} unread` : undefined}

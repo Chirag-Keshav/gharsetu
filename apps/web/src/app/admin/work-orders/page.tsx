@@ -53,7 +53,7 @@ function Board() {
             const items = data.items.filter((w) => w.status === s);
             return (
               <section key={s} className="w-64 shrink-0" aria-label={statusLabel(s)}>
-                <h2 className="mb-2 flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-muted">
+                <h2 className="mb-2 flex items-center justify-between text-sm font-medium text-muted">
                   {statusLabel(s)} <span>{items.length}</span>
                 </h2>
                 <div className="space-y-2">

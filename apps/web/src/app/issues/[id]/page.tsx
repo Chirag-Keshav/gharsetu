@@ -4,7 +4,7 @@ import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { RESOLUTION_CODES, rupeesToPaise, statusLabel } from '@propcare/shared';
 import { AiPanel, MessageThread, Timeline } from '@/components/shared';
-import { Alert, Button, Card, ErrorAlert, Form, KeyValue, Loading, Modal, PageHeader, SelectField, StatusBadge, TextArea, TextField } from '@/components/ui';
+import { Alert, Button, Card, ErrorAlert, FileIcon, Form, KeyValue, Loading, Modal, PageHeader, SelectField, StatusBadge, TextArea, TextField } from '@/components/ui';
 import { openAttachment, post, useApi } from '@/lib/api';
 import { dateTimeLabel, inr } from '@/lib/format';
 import { hasFlag, SignedIn, type Me } from '@/lib/session';
@@ -103,10 +103,10 @@ function IssueView({ me }: { me: Me }) {
   const [reopenReason, setReopenReason] = useState('');
   const admin = me.activeRole === 'ADMIN';
   if (isLoading) return <Loading />;
-  if (error || !i) return <div className="mx-auto max-w-4xl px-4 py-8"><ErrorAlert error={error ?? new Error('Issue not found.')} /></div>;
+  if (error || !i) return <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6"><ErrorAlert error={error ?? new Error('Issue not found.')} /></div>;
   const open = i.status === 'OPEN' || i.status === 'IN_PROGRESS';
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <PageHeader
         title={`${statusLabel(i.category)} issue`}
         subtitle={
@@ -148,7 +148,7 @@ function IssueView({ me }: { me: Me }) {
                 {i.attachments.map((a) => (
                   <li key={a.id}>
                     <button type="button" className="rounded-md border border-line px-2 py-1 text-xs hover:bg-surface-2" onClick={() => openAttachment(a.id)}>
-                      📎 {a.filename}
+                      <FileIcon /> {a.filename}
                     </button>
                   </li>
                 ))}

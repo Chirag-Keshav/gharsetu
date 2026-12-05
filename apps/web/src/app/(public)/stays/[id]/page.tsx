@@ -72,58 +72,57 @@ export default async function StayPage({ params, searchParams }: { params: Promi
   const [hero, ...rest] = l.photos;
   const rules = l.houseRules;
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{l.title}</h1>
-      <p className="mt-1 text-sm text-muted">
-        {l.ratingAvg ? `★ ${l.ratingAvg.toFixed(1)} (${l.ratingCount} review${l.ratingCount === 1 ? '' : 's'}) · ` : 'New listing · '}
-        {l.publicAreaLabel}
+      <p className="text-sm text-muted">{l.publicAreaLabel}</p>
+      <h1 className="mt-1 font-display text-3xl leading-tight tracking-[-0.01em] sm:text-[2.75rem]">{l.title}</h1>
+      <p className="mt-2 text-sm text-muted">
+        {l.ratingAvg ? `★ ${l.ratingAvg.toFixed(1)} (${l.ratingCount} review${l.ratingCount === 1 ? '' : 's'})` : 'New listing'}
       </p>
 
-      <div className="mt-4 grid gap-2 overflow-hidden rounded-2xl sm:grid-cols-4 sm:grid-rows-2">
+      <div className="mt-6 grid gap-2 sm:h-[440px] sm:grid-cols-4 sm:grid-rows-2 lg:h-[500px]">
         {hero && (
-          // eslint-disable-next-line @next/next/no-img-element -- pre-sized public variants
-          <img
-            src={hero.variants.lg.url}
-            alt={hero.caption ?? l.title}
-            width={hero.variants.lg.width}
-            height={hero.variants.lg.height}
-            fetchPriority="high"
-            className="h-full max-h-[480px] w-full object-cover sm:col-span-2 sm:row-span-2"
-          />
+          <div className="vignette aspect-[4/3] rounded-2xl sm:col-span-2 sm:row-span-2 sm:aspect-auto sm:rounded-r-md [--vignette:0.3]">
+            {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized public variants */}
+            <img src={hero.variants.lg.url} alt={hero.caption ?? l.title} width={hero.variants.lg.width} height={hero.variants.lg.height} fetchPriority="high" className="h-full w-full object-cover" />
+          </div>
         )}
-        {rest.slice(0, 4).map((p) => (
-          // eslint-disable-next-line @next/next/no-img-element -- pre-sized public variants
-          <img key={p.id} src={p.variants.sm.url} alt={p.caption ?? ''} width={p.variants.sm.width} height={p.variants.sm.height} loading="lazy" className="hidden h-full w-full object-cover sm:block" />
+        {rest.slice(0, 4).map((p, i) => (
+          <div key={p.id} className={`vignette hidden rounded-md sm:block [--vignette:0.3] ${i === 1 ? 'rounded-tr-2xl' : ''} ${i === 3 ? 'rounded-br-2xl' : ''}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized public variants */}
+            <img src={p.variants.sm.url} alt={p.caption ?? ''} width={p.variants.sm.width} height={p.variants.sm.height} loading="lazy" className="h-full w-full object-cover" />
+          </div>
         ))}
       </div>
       {rest.length > 4 && (
-        <details className="mt-2">
+        <details className="mt-3">
           <summary className="cursor-pointer text-sm font-medium text-brand">Show all {l.photos.length} photos</summary>
-          <div className="mt-2 grid gap-2 sm:grid-cols-3">
+          <div className="mt-3 grid gap-2 sm:grid-cols-3">
             {rest.slice(4).map((p) => (
-              // eslint-disable-next-line @next/next/no-img-element -- pre-sized public variants
-              <img key={p.id} src={p.variants.lg.url} alt={p.caption ?? ''} width={p.variants.lg.width} height={p.variants.lg.height} loading="lazy" className="w-full rounded-xl object-cover" />
+              <div key={p.id} className="vignette rounded-xl [--vignette:0.3]">
+                {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized public variants */}
+                <img src={p.variants.lg.url} alt={p.caption ?? ''} width={p.variants.lg.width} height={p.variants.lg.height} loading="lazy" className="w-full object-cover" />
+              </div>
             ))}
           </div>
         </details>
       )}
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_380px]">
-        <div className="space-y-8">
+      <div className="mt-10 grid gap-12 lg:grid-cols-[1fr_380px]">
+        <div className="space-y-10 [&>section+section]:border-t [&>section+section]:border-line [&>section+section]:pt-10">
           <section>
-            <h2 className="text-lg font-semibold">
+            <h2 className="font-display text-2xl">
               {statusLabel(l.propertyType ?? 'OTHER')} · {l.maxGuests} guests · {l.bedrooms} bedrooms · {l.beds} beds · {l.bathrooms} bathrooms
             </h2>
-            <div className="prose-text mt-3 text-sm leading-relaxed">
+            <div className="prose-text mt-4 max-w-[68ch] leading-relaxed">
               {l.description.split(/\n{2,}/).map((p, i) => (
                 <p key={i}>{p}</p>
               ))}
             </div>
           </section>
           <section>
-            <h2 className="mb-3 text-lg font-semibold">What this place offers</h2>
-            <ul className="grid gap-2 text-sm sm:grid-cols-2">
+            <h2 className="mb-4 font-display text-2xl">What this place offers</h2>
+            <ul className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
               {l.amenities.map((a) => (
                 <li key={a.slug} className="flex items-center gap-2">
                   <span aria-hidden className="text-brand">✓</span> {a.name}
@@ -132,7 +131,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
             </ul>
           </section>
           <section>
-            <h2 className="mb-3 text-lg font-semibold">House rules</h2>
+            <h2 className="mb-4 font-display text-2xl">House rules</h2>
             <ul className="space-y-1 text-sm">
               <li>Check-in from {l.checkInTime} · Check-out by {l.checkOutTime}</li>
               {rules.quietHours && <li>Quiet hours {rules.quietHours}</li>}
@@ -147,7 +146,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
           </section>
           {l.cancellationPolicy && (
             <section>
-              <h2 className="mb-2 text-lg font-semibold">Cancellation policy: {l.cancellationPolicy.name}</h2>
+              <h2 className="mb-4 font-display text-2xl">Cancellation policy: {l.cancellationPolicy.name}</h2>
               <ul className="space-y-1 text-sm">
                 {[...l.cancellationPolicy.rules]
                   .sort((a, b) => b.hoursBeforeCheckInAtLeast - a.hoursBeforeCheckInAtLeast)
@@ -161,7 +160,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
             </section>
           )}
           <section>
-            <h2 className="mb-2 text-lg font-semibold">Location</h2>
+            <h2 className="mb-4 font-display text-2xl">Location</h2>
             <p className="text-sm">{l.publicAreaLabel}</p>
             {l.approxLatitude !== null && (
               <p className="text-sm text-muted">
@@ -171,13 +170,13 @@ export default async function StayPage({ params, searchParams }: { params: Promi
             <p className="mt-1 text-sm text-muted">The exact address is shared on your booking page once the booking is confirmed.</p>
           </section>
           <section>
-            <h2 className="mb-3 text-lg font-semibold">Reviews</h2>
+            <h2 className="mb-4 font-display text-2xl">Reviews</h2>
             {l.reviews.items.length === 0 ? (
               <p className="text-sm text-muted">No reviews yet.</p>
             ) : (
               <ul className="space-y-4">
                 {l.reviews.items.map((r) => (
-                  <li key={r.id} className="rounded-xl border border-line bg-surface p-4">
+                  <li key={r.id} className="rounded-xl border border-line bg-surface p-5">
                     <p className="text-sm font-medium">
                       {'★'.repeat(r.rating)}
                       <span className="sr-only">{r.rating} out of 5</span> · {r.authorFirstName} · <span className="text-muted">{dateLabel(r.createdAt, { weekday: undefined, day: undefined })}</span>
@@ -189,7 +188,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
             )}
           </section>
         </div>
-        <aside className="lg:sticky lg:top-20 lg:self-start">
+        <aside className="lg:sticky lg:top-24 lg:self-start">
           <BookingWidget listingId={l.id} basePricePaise={l.basePricePaise} bookingMode={l.bookingMode} maxGuests={l.maxGuests} initial={{ checkIn: sp.checkIn, checkOut: sp.checkOut, guests: sp.guests }} />
         </aside>
       </div>

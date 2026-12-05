@@ -37,7 +37,7 @@ function Checkout() {
   const l = listing.data;
   const q = quote.data;
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <PageHeader title={q?.bookingMode === 'OWNER_APPROVAL' ? 'Request to book' : 'Confirm and pay'} back={{ href: `/stays/${listingId}?checkIn=${checkIn}&checkOut=${checkOut}&guests=${guests}`, label: 'Back to the stay' }} />
       <div className="grid gap-6 md:grid-cols-[1fr_360px]">
         <div className="space-y-4">
@@ -108,8 +108,10 @@ function Checkout() {
         </div>
         <Card title={l.title}>
           {l.coverPhoto && (
-            // eslint-disable-next-line @next/next/no-img-element -- public variant
-            <img src={l.coverPhoto.variants.sm.url} alt="" width={480} height={320} className="mb-3 aspect-[3/2] w-full rounded-lg object-cover" />
+            <div className="vignette mb-4 aspect-[3/2] rounded-xl [--vignette:0.3]">
+              {/* eslint-disable-next-line @next/next/no-img-element -- public variant */}
+              <img src={l.coverPhoto.variants.sm.url} alt="" width={480} height={320} className="h-full w-full object-cover" />
+            </div>
           )}
           <p className="text-sm text-muted">{l.publicAreaLabel}</p>
           {q && (
@@ -130,9 +132,9 @@ function Checkout() {
                   <span>{inr(q.taxPaise)}</span>
                 </div>
               )}
-              <div className="flex justify-between border-t border-line pt-2 text-base font-semibold">
+              <div className="flex items-baseline justify-between border-t border-line pt-3 font-semibold">
                 <span>Total (INR)</span>
-                <span>{inr(q.totalPaise)}</span>
+                <span className="font-display text-2xl font-normal tabular-nums">{inr(q.totalPaise)}</span>
               </div>
             </div>
           )}

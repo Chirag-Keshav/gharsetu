@@ -155,22 +155,22 @@ export function BookingWidget({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
+      <div className="rounded-2xl border border-line bg-surface p-6 shadow-float">
         <p className="text-lg">
-          <span className="font-semibold">{inr(basePricePaise)}</span> <span className="text-sm text-muted">/ night from</span>
+          <span className="font-display text-3xl tabular-nums">{inr(basePricePaise)}</span> <span className="text-sm text-muted">/ night from</span>
         </p>
-        <Form onSubmit={proceed} className="mt-3 space-y-3">
+        <Form onSubmit={proceed} className="mt-5 space-y-3">
           <div className="grid grid-cols-2 gap-2">
-            <label className="rounded-lg border border-line px-3 py-1.5 text-sm">
+            <label className="rounded-lg border border-line px-3 py-2 text-sm transition-colors hover:border-ink/25">
               <span className="block text-xs text-muted">Check-in</span>
               <input type="date" required min={todayIst()} value={checkIn} onChange={(e) => setCheckIn(e.target.value)} className="w-full bg-transparent outline-none" />
             </label>
-            <label className="rounded-lg border border-line px-3 py-1.5 text-sm">
+            <label className="rounded-lg border border-line px-3 py-2 text-sm transition-colors hover:border-ink/25">
               <span className="block text-xs text-muted">Check-out</span>
               <input type="date" required min={checkIn ? addDays(checkIn, 1) : todayIst(1)} value={checkOut} onChange={(e) => setCheckOut(e.target.value)} className="w-full bg-transparent outline-none" />
             </label>
           </div>
-          <label className="block rounded-lg border border-line px-3 py-1.5 text-sm">
+          <label className="block rounded-lg border border-line px-3 py-2 text-sm transition-colors hover:border-ink/25">
             <span className="block text-xs text-muted">Guests (up to {maxGuests})</span>
             <input type="number" min={1} max={maxGuests} value={guests} onChange={(e) => setGuests(Number(e.target.value))} className="w-full bg-transparent outline-none" />
           </label>

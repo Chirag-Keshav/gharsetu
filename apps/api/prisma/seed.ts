@@ -8,6 +8,7 @@
  *   Owner              +91 90000 00010   Owner 2      +91 90000 00011
  *   Customer           +91 90000 00020   Customer 2   +91 90000 00021
  */
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { Prisma, PrismaClient, type Listing } from '@prisma/client';
 import {
@@ -74,6 +75,12 @@ async function photo(label: string, hue: number): Promise<Buffer> {
     <text x="80" y="980" font-family="Segoe UI, Arial, sans-serif" font-size="72" fill="white" fill-opacity="0.92">${label}</text>
   </svg>`;
   return sharp(Buffer.from(svg)).jpeg({ quality: 80 }).withExif({ IFD0: { Make: 'SeedCam', Model: 'Demo', Copyright: 'Demo seed' } }).toBuffer();
+}
+
+/** Demo cover photo from prisma/seed-photos, named after its caption (e.g. "Valley view" → valley-view.jpg). */
+function coverPhoto(caption: string): Promise<Buffer> | null {
+  const file = path.join(findRepoRoot(), 'apps/api/prisma/seed-photos', `${caption.toLowerCase().replace(/\s+/g, '-')}.jpg`);
+  return existsSync(file) ? sharp(readFileSync(file)).jpeg({ quality: 88 }).toBuffer() : null;
 }
 
 async function main() {
@@ -356,7 +363,7 @@ async function main() {
     await status('LISTING', listing.id, L.status === 'PUBLISHED' ? [null, 'DRAFT', 'SUBMITTED', 'PUBLISHED'] : L.status === 'SUBMITTED' ? [null, 'DRAFT', 'SUBMITTED'] : [null, 'DRAFT']);
     for (const [i, caption] of L.photos.entries()) {
       const key = `listing/2026/${listing.id}-${i}.jpg`;
-      const body = await photo(caption, (L.hue + i * 18) % 360);
+      const body = await ((i === 0 && coverPhoto(caption)) || photo(caption, (L.hue + i * 18) % 360));
       await storage.put('private', key, body, 'image/jpeg');
       const att = await prisma.attachment.create({
         data: { ownerType: 'LISTING', ownerId: listing.id, objectKey: key, originalFilename: `${caption}.jpg`, mimeType: 'image/jpeg', sizeBytes: body.length, sha256: sha256(body), status: 'AVAILABLE', uploadedBy: p.owner },

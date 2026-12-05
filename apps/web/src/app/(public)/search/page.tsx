@@ -32,11 +32,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   if (results?.nextCursor) next.set('cursor', results.nextCursor);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       <SearchForm compact initial={{ q: one(sp.q), checkIn: one(sp.checkIn), checkOut: one(sp.checkOut), guests: one(sp.guests) || '2' }} />
-      <div className="mt-6 grid gap-6 lg:grid-cols-[260px_1fr]">
+      <div className="mt-10 grid gap-8 lg:grid-cols-[260px_1fr]">
         <aside aria-label="Filters">
-          <form method="get" className="space-y-4 rounded-2xl border border-line bg-surface p-4 text-sm">
+          <form method="get" className="space-y-4 rounded-xl border border-line bg-surface p-5 text-sm">
             {['q', 'checkIn', 'checkOut', 'guests'].map((k) => (one(sp[k]) ? <input key={k} type="hidden" name={k} value={one(sp[k])} /> : null))}
             <div>
               <label htmlFor="sort" className="mb-1 block font-medium">
@@ -111,20 +111,20 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           </form>
         </aside>
         <section aria-label="Results">
-          <h1 className="mb-4 text-lg font-semibold">
+          <h1 className="mb-6 font-display text-3xl">
             {results ? `${results.items.length}${results.nextCursor ? '+' : ''} stay${results.items.length === 1 ? '' : 's'}` : 'Search is unavailable'}
             {one(sp.q) && <span className="text-muted"> for “{one(sp.q)}”</span>}
           </h1>
           {!results ? (
             <p className="text-muted">We could not load results. Please try again.</p>
           ) : results.items.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-line bg-surface p-8 text-center">
-              <p className="font-medium">No stays match these filters.</p>
+            <div className="rounded-xl border border-dashed border-line bg-surface p-10 text-center">
+              <p className="font-display text-xl">No stays match these filters.</p>
               <p className="mt-1 text-sm text-muted">Try different dates, fewer filters or a nearby city.</p>
             </div>
           ) : (
             <>
-              <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
                 {results.items.map((l, i) => (
                   <ListingCard key={l.id} l={l} priority={i === 0} query={stayQuery} />
                 ))}

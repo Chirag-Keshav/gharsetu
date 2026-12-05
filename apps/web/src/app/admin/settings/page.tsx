@@ -88,7 +88,7 @@ export default function Settings() {
         if (!items.length) return null;
         return (
           <section key={g} className="mb-6">
-            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{g.replace(/_/g, ' ')}</h2>
+            <h2 className="mb-2 font-display text-xl capitalize">{g.replace(/_/g, ' ').toLowerCase()}</h2>
             <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
               {items.map((s) => (
                 <Row key={`${s.key}:${JSON.stringify(s.value)}`} s={s} canEdit={!!me?.flags.includes(s.editFlag)} onSaved={() => mutate()} />

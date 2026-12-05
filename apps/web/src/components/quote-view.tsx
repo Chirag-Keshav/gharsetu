@@ -46,7 +46,7 @@ export function QuoteTable({ q }: { q: Quote }) {
       {q.scope && <p className="whitespace-pre-wrap">{q.scope}</p>}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[520px] text-left">
-          <thead className="text-xs uppercase text-muted">
+          <thead className="text-xs text-muted">
             <tr>
               <th className="py-1 font-medium">Item</th>
               <th className="py-1 text-right font-medium">Qty</th>

@@ -70,7 +70,7 @@ function Account({ me }: { me: Me }) {
   const missing = (['OWNER', 'CUSTOMER'] as Role[]).filter((r) => !me.roles.includes(r));
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
+    <div className="mx-auto max-w-3xl space-y-6 px-4 py-10 sm:px-6">
       <PageHeader title="Account" subtitle={me.user.phoneMasked} />
       <Card title="Profile">
         <Form
