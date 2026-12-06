@@ -1,0 +1,75 @@
+# Runs the same checks the project requires before a change is done (CLAUDE.md):
+# lint (with the brand check), typecheck, tests and the production builds.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint, typecheck, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      # API integration tests need PostgreSQL 16 with btree_gist and pg_trgm (both in the image).
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: propcare_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/propcare_test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/propcare_test
+      # The web build only compiles the /api rewrite; no API runs during CI.
+      API_INTERNAL_URL: http://localhost:4000
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4 # version from "packageManager" in package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate throwaway secrets for the test run
+        run: |
+          {
+            echo "OTP_HMAC_SECRET=$(openssl rand -hex 32)"
+            echo "STORAGE_SIGNING_SECRET=$(openssl rand -hex 32)"
+            echo "PAYMENT_WEBHOOK_SECRET=$(openssl rand -hex 32)"
+            echo "IP_HASH_SALT=$(openssl rand -hex 16)"
+            echo "ACCESS_NOTES_KEY=$(openssl rand -base64 32)"
+          } >> "$GITHUB_ENV"
+
+      - name: Lint (includes the brand check)
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const NAME = ['ghar', 'setu'].join(''); // assembled so this script does not flag itself
 const ALLOWED = new Set(['packages/shared/src/brand.ts']);
-const SKIP_DIRS = new Set(['node_modules', 'dist', '.next', '.data', 'coverage', 'docs', '.git', 'test-results', 'playwright-report']);
+const SKIP_DIRS = new Set(['node_modules', 'dist', '.next', '.data', 'coverage', 'docs', '.git', 'test-results', 'playwright-report', '.vercel']);
 const EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.mjs', '.cjs', '.json', '.md', '.css', '.html', '.prisma', '.sql', '.yaml', '.yml', '.example']);
 const SKIP_FILES = new Set(['README.md', 'CLAUDE.md', 'pnpm-lock.yaml']);
 

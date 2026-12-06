@@ -124,13 +124,22 @@ The web app never connects to the database and needs no secrets.
    `sync: false` value. The build runs `prisma migrate deploy`, which applies pending migrations and
    never resets or drops data. Note the service URL.
 4. **Vercel.** New Project → import the repository → set **Root Directory** to `apps/web`.
-   `apps/web/vercel.json` sets the install and build commands (the shared package is built first).
-   Add `API_INTERNAL_URL` (and any `NEXT_PUBLIC_*` values) before the first build. Note the URL.
+   `apps/web/vercel.json` sets the install and build commands (the shared package is built first)
+   and runs server functions in `sin1` (Singapore), next to the API and database. Vercel needs its
+   GitHub app installed with access to the repository to build on push. Add `API_INTERNAL_URL`
+   (and any `NEXT_PUBLIC_*` values) before the first build. Note the URL.
 5. **Connect the two.** Set `WEB_ORIGIN` on Render to the Vercel URL, add that URL to the private
    bucket's CORS rule, and redeploy the API.
 6. **Demo data (optional).** `pnpm db:seed` creates demo users, listings and photos. Run it once,
    locally, with `DATABASE_URL` and the `S3_*` variables pointing at the deployed services. It skips
    itself if data already exists. Never run `pnpm db:reset` against Neon.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`: install with the
+frozen lockfile, lint (with the brand check), typecheck, tests against a PostgreSQL 16 service, and
+the production builds. Test secrets are generated per run; no repository secrets are needed. Vercel
+and Render deploy from `main` through their own Git integrations.
 
 ## Checklist
 
