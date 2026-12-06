@@ -104,6 +104,20 @@ decided and why. Business-pending items (SPEC §19) stay configurable and are li
   done, on the owner and admin request pages. It only reads the request status and the latest
   work order's status; the state machines are unchanged.
 
+## Deployment
+
+- **Free-tier hosting** (docs/DEPLOYMENT.md): Vercel for `apps/web`, Render for `apps/api`, Neon for
+  PostgreSQL and an S3-compatible bucket for files. The architecture is unchanged: the browser only
+  talks to the web app, which proxies `/api` to the API.
+- **The hosted API runs with `NODE_ENV=development`** because production start-up refuses the
+  console SMS and mock payment adapters, and real providers are paid.
+- **`OTP_TEST_PHONES`** limits `OTP_TEST_MODE`'s fixed code to listed numbers, so a public demo can
+  offer a few known accounts without letting anyone sign in as anyone.
+- **The API listens on `PORT` when set** (hosting platforms assign it) and binds `0.0.0.0`.
+  `WEB_ORIGIN` is the only CORS origin.
+- **`.npmrc` sets `node-linker=hoisted`**, as recorded above; it was missing from the repository,
+  which broke clean installs of the shared package and the root scripts.
+
 ## Known gaps (not built in this MVP)
 
 - Owner-facing invoice/receipt list. The API (`/invoices`, PDF download URLs) exists.

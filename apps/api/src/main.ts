@@ -14,8 +14,9 @@ async function bootstrap() {
   configureApp(app);
   app.enableShutdownHooks();
   await app.get(PolicyService).ensureDefaults();
-  const port = app.get<Env>(ENV).API_PORT;
-  await app.listen(port);
+  // Hosting platforms (Render, etc.) assign the port through PORT; API_PORT is the local default.
+  const port = Number(process.env.PORT) || app.get<Env>(ENV).API_PORT;
+  await app.listen(port, '0.0.0.0');
   log.info('api_started', { port, env: env.NODE_ENV, otpTestMode: env.OTP_TEST_MODE, aiProvider: env.AI_ENABLED ? env.AI_PROVIDER : 'disabled' });
 }
 

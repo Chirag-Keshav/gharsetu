@@ -1,6 +1,7 @@
 /** Environment configuration, validated with zod at startup (SPEC §0.3 rule 4, §5 "Hosting"). */
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { normaliseIndianPhone } from '@propcare/shared';
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
@@ -21,6 +22,21 @@ const envSchema = z
     DATABASE_URL: z.string().min(1),
     OTP_HMAC_SECRET: z.string().min(16),
     OTP_TEST_MODE: boolish.default(false),
+    // Comma-separated Indian mobile numbers. When set, OTP_TEST_MODE's fixed code works only for these
+    // (for demo deployments without an SMS provider); every other number gets a real random code.
+    OTP_TEST_PHONES: z
+      .string()
+      .optional()
+      .transform((v, ctx) => {
+        const entries = (v ?? '').split(',').map((p) => p.trim()).filter(Boolean);
+        if (!entries.length) return null;
+        const phones = entries.map((p) => normaliseIndianPhone(p));
+        if (phones.some((p) => !p)) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'OTP_TEST_PHONES must be comma-separated Indian mobile numbers' });
+          return null;
+        }
+        return phones as string[];
+      }),
     COOKIE_SECURE: boolish.default(true),
     ACCESS_NOTES_KEY: z
       .string()

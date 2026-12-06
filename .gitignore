@@ -13,3 +13,7 @@ test-results/
 playwright-report/
 *.tsbuildinfo
 next-env.d.ts
+
+# Hosting CLIs (project links, not secrets)
+.vercel
+.neon

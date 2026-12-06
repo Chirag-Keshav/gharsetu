@@ -132,6 +132,10 @@ export class S3ObjectStorage implements ObjectStorage {
       region: opts.region ?? 'ap-south-1',
       forcePathStyle: opts.forcePathStyle,
       credentials: opts.accessKeyId && opts.secretAccessKey ? { accessKeyId: opts.accessKeyId, secretAccessKey: opts.secretAccessKey } : undefined,
+      // Recent SDKs add checksums by default; presigned browser uploads can't send them, and
+      // S3-compatible stores (Neon, R2, MinIO) may reject them. Only checksum when an API requires it.
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED',
     });
   }
 
