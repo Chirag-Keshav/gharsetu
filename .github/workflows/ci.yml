@@ -52,6 +52,10 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # Typecheck and tests import the generated client; only the API's build script generates it.
+      - name: Generate Prisma client
+        run: pnpm --filter @propcare/api db:generate
+
       - name: Generate throwaway secrets for the test run
         run: |
           {
