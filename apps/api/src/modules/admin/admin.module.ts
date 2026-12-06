@@ -47,8 +47,29 @@ export class AdminService {
     return {
       queues,
       attention,
+      labels: await this.attentionLabels(attention),
       alerts: alerts.map((a) => ({ id: a.id, type: a.type, entityType: a.entityType, entityId: a.entityId, createdAt: iso(a.createdAt) })),
     };
+  }
+
+  /**
+   * Human-readable titles for the dashboard's attention items, keyed by id. Added here rather than in
+   * MetricsService.attention(), which also feeds the AI briefing and must stay free of free text.
+   */
+  private async attentionLabels(a: Awaited<ReturnType<MetricsService['attention']>>) {
+    const ids = (items: Array<{ id: string }>) => ({ in: items.map((i) => i.id) });
+    const [requests, bookings, listings, workOrders] = await Promise.all([
+      this.prisma.serviceRequest.findMany({ where: { id: ids([...a.safetyRequests, ...a.unclaimedRequests]) }, select: { id: true, title: true, property: { select: { nickname: true } } } }),
+      this.prisma.booking.findMany({ where: { id: ids(a.expiringBookingRequests) }, select: { id: true, listing: { select: { title: true } } } }),
+      this.prisma.listing.findMany({ where: { id: ids(a.oldestListings) }, select: { id: true, title: true, property: { select: { nickname: true } } } }),
+      this.prisma.workOrder.findMany({ where: { id: ids(a.blockedWorkOrders) }, select: { id: true, request: { select: { title: true, property: { select: { nickname: true } } } } } }),
+    ]);
+    const labels: Record<string, { title: string; place: string | null }> = {};
+    for (const r of requests) labels[r.id] = { title: r.title, place: r.property.nickname };
+    for (const b of bookings) labels[b.id] = { title: b.listing.title, place: null };
+    for (const l of listings) labels[l.id] = { title: l.title, place: l.property.nickname };
+    for (const w of workOrders) labels[w.id] = { title: w.request.title, place: w.request.property.nickname };
+    return labels;
   }
 
   async resolveAlert(actor: UserActor, id: string) {

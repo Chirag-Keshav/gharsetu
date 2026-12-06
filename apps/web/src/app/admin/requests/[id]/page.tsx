@@ -5,8 +5,8 @@ import { useState } from 'react';
 import { allowedTargets, rupeesToPaise, serviceRequestMachine, statusLabel, type RequestStatus } from '@propcare/shared';
 import { QuoteBuilder } from '@/components/quote-builder';
 import { QuoteTable, type Quote } from '@/components/quote-view';
-import { AiPanel, MessageThread, Timeline } from '@/components/shared';
-import { Alert, Button, Card, ErrorAlert, Form, KeyValue, Loading, Modal, PageHeader, SelectField, StatusBadge, TextArea, TextField } from '@/components/ui';
+import { AiPanel, CareLifecycle, MessageThread, Timeline } from '@/components/shared';
+import { Alert, Button, Card, ErrorAlert, FileIcon, Form, KeyValue, Loading, Modal, PageHeader, SelectField, StatusBadge, TextArea, TextField } from '@/components/ui';
 import { openAttachment, patch, post, useApi } from '@/lib/api';
 import { dateTimeLabel, fromLocalInput, inr } from '@/lib/format';
 import { answerLabel, type RequestDetail } from '@/lib/request';
@@ -142,6 +142,7 @@ export default function AdminRequestWorkspace() {
           </>
         }
       />
+      <CareLifecycle status={r.status} workOrders={r.workOrders} />
       <ErrorAlert error={act.error} />
       {r.safetyFlag && (
         <div className="mb-4">
@@ -167,7 +168,7 @@ export default function AdminRequestWorkspace() {
                 {r.attachments.map((a) => (
                   <li key={a.id}>
                     <button type="button" onClick={() => openAttachment(a.id)} className="rounded-md border border-line px-2 py-1 text-xs hover:bg-surface-2">
-                      📎 {a.filename}
+                      <FileIcon /> {a.filename}
                     </button>
                   </li>
                 ))}

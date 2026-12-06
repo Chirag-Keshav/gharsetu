@@ -84,6 +84,39 @@ decided and why. Business-pending items (SPEC §19) stay configurable and are li
   attachment ids of the evidence it refers to.
 - **The quote builder** previews totals with the shared `computeQuoteTotals`, and the server
   recomputes them on save. New lines default to 18% tax as a convenience; it is editable.
+- **Visual design:** forest, linen, ivory, sage, terracotta and sand tokens in `globals.css`, with
+  a matching dark theme; purple stays reserved for AI. Headlines use Noto Serif Display (loaded as
+  a variable font: requesting fixed weights made `next/font` fail to download it), and interface
+  text uses Inter. Photos share one vignette (`.vignette`). The arch from the logo appears only in
+  the logo, photo crops and empty states.
+- **Homepage hero photo** is a static asset (`public/images/courtyard.jpg`), not a listing photo,
+  so the first impression does not depend on which listing currently ranks highest.
+- **Seed cover photos:** a listing's first photo comes from `apps/api/prisma/seed-photos/<caption>.jpg`
+  when that file exists; other photos stay generated placeholders.
+- **Owner property list** adds `upcomingStays` (confirmed stays not yet checked out) and
+  `coverPhotoUrl`. The URL is the published listing's public small variant, so nothing private
+  is exposed; unpublished listings return `null`.
+- **Admin dashboard** shows four headline figures and one ranked work queue (safety, then
+  deadlines, then oldest waiting). Its `labels` map (titles and property names per attention item)
+  is built in `AdminService.dashboard()`, not in `MetricsService.attention()`, because the latter
+  also feeds the AI briefing, which only gets counts, ageing and references.
+- **Care progress tracker** (`CareLifecycle`) shows a request as eight steps, from reported to
+  done, on the owner and admin request pages. It only reads the request status and the latest
+  work order's status; the state machines are unchanged.
+
+## Deployment
+
+- **Free-tier hosting** (docs/DEPLOYMENT.md): Vercel for `apps/web`, Render for `apps/api`, Neon for
+  PostgreSQL and an S3-compatible bucket for files. The architecture is unchanged: the browser only
+  talks to the web app, which proxies `/api` to the API.
+- **The hosted API runs with `NODE_ENV=development`** because production start-up refuses the
+  console SMS and mock payment adapters, and real providers are paid.
+- **`OTP_TEST_PHONES`** limits `OTP_TEST_MODE`'s fixed code to listed numbers, so a public demo can
+  offer a few known accounts without letting anyone sign in as anyone.
+- **The API listens on `PORT` when set** (hosting platforms assign it) and binds `0.0.0.0`.
+  `WEB_ORIGIN` is the only CORS origin.
+- **`.npmrc` sets `node-linker=hoisted`**, as recorded above; it was missing from the repository,
+  which broke clean installs of the shared package and the root scripts.
 
 ## Known gaps (not built in this MVP)
 

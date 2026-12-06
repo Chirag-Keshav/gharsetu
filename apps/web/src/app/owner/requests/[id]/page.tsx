@@ -4,8 +4,8 @@ import { Suspense, useState } from 'react';
 import { statusLabel } from '@propcare/shared';
 import { ReportIssueButton } from '@/components/issue-form';
 import { QuoteTable, type Quote } from '@/components/quote-view';
-import { MessageThread, Timeline } from '@/components/shared';
-import { Alert, Button, Card, Checkbox, ErrorAlert, KeyValue, Loading, Modal, PageHeader, StatusBadge, TextArea } from '@/components/ui';
+import { CareLifecycle, MessageThread, Timeline } from '@/components/shared';
+import { Alert, Button, Card, Checkbox, ErrorAlert, FileIcon, KeyValue, Loading, Modal, PageHeader, StatusBadge, TextArea } from '@/components/ui';
 import { newIdempotencyKey, openAttachment, post, useApi } from '@/lib/api';
 import { dateTimeLabel, inr } from '@/lib/format';
 import { answerLabel, type RequestDetail } from '@/lib/request';
@@ -150,7 +150,7 @@ function WorkOrderCard({ id, onChange }: { id: string; onChange: () => void }) {
             {w.evidence.map((e) => (
               <li key={e.id}>
                 <button type="button" onClick={() => openAttachment(e.id)} className="rounded-md border border-line px-2 py-1 text-xs hover:bg-surface-2">
-                  📷 {e.evidencePhase ? `${statusLabel(e.evidencePhase)} · ` : ''}
+                  <FileIcon kind="photo" /> {e.evidencePhase ? `${statusLabel(e.evidencePhase)} · ` : ''}
                   {e.filename}
                 </button>
               </li>
@@ -232,6 +232,7 @@ function RequestView() {
           )
         }
       />
+      <CareLifecycle status={r.status} workOrders={r.workOrders} />
       <div className="mb-4 space-y-3">
         {sp.get('created') && <Alert tone="ok" title="Request received">Our team will review it and reply here. We aim to respond within one working day{r.safetyFlag ? ' — sooner for safety issues' : ''}.</Alert>}
         {sp.get('payment') === 'succeeded' && <Alert tone="ok">Payment received. Thank you.</Alert>}
@@ -292,7 +293,7 @@ function RequestView() {
                 {r.attachments.map((a) => (
                   <li key={a.id}>
                     <button type="button" onClick={() => openAttachment(a.id)} className="rounded-md border border-line px-2 py-1 text-xs hover:bg-surface-2">
-                      📎 {a.filename}
+                      <FileIcon /> {a.filename}
                     </button>
                   </li>
                 ))}

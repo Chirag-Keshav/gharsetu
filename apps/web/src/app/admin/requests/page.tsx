@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { REQUEST_STATUSES, statusLabel, URGENCIES } from '@propcare/shared';
-import { Checkbox, ErrorAlert, Loading, PageHeader, SelectField, StatusBadge, Table } from '@/components/ui';
+import { AiMark, Checkbox, ErrorAlert, Loading, PageHeader, SelectField, StatusBadge, Table } from '@/components/ui';
 import { useApi } from '@/lib/api';
 
 interface Row {
@@ -49,7 +49,7 @@ function Queue() {
             <Link key="r" href={`/admin/requests/${r.id}`} className="block max-w-[320px]">
               <span className="font-medium underline">{r.reference}</span> {r.safetyFlag && <StatusBadge status="SAFETY_RISK" label="Safety" />}
               <span className="block truncate text-xs text-muted">{r.title}</span>
-              {r.aiSummary && <span className="block truncate text-xs text-ai">✨ {r.aiSummary}</span>}
+              {r.aiSummary && <span className="flex items-center gap-1 truncate text-xs text-ai"><AiMark className="h-3 w-3" /> <span className="truncate">{r.aiSummary}</span></span>}
             </Link>,
             r.property ? `${r.property.nickname} · ${r.property.city}` : '—',
             r.category ?? '—',

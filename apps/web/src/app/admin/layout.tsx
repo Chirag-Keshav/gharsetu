@@ -50,22 +50,29 @@ function Sidebar({ me }: { me: Me }) {
   const pathname = usePathname();
   const { data } = useApi<{ queues: Record<string, number> }>('/admin/dashboard', { refreshInterval: 60_000 });
   return (
-    <nav aria-label="Admin" className="space-y-4 text-sm">
+    <nav aria-label="Admin" className="space-y-5 text-sm">
       {NAV.map((g) => {
         const items = g.items.filter((i) => !i.flag || me.flags.includes(i.flag));
         if (!items.length) return null;
         return (
           <div key={g.group}>
-            <p className="mb-1 px-2 text-xs font-semibold uppercase tracking-wide text-muted">{g.group}</p>
-            <ul>
+            <p className="mb-1.5 px-3 text-xs font-medium text-muted">{g.group}</p>
+            <ul className="space-y-0.5">
               {items.map((i) => {
                 const active = i.href === '/admin' ? pathname === '/admin' : pathname === i.href || pathname.startsWith(`${i.href}/`);
                 const count = i.count ? data?.queues[i.count] : undefined;
                 return (
                   <li key={i.href}>
-                    <Link href={i.href} aria-current={active ? 'page' : undefined} className={cx('flex items-center justify-between rounded-md px-2 py-1.5 hover:bg-surface-2', active && 'bg-surface-2 font-medium')}>
+                    <Link
+                      href={i.href}
+                      aria-current={active ? 'page' : undefined}
+                      className={cx(
+                        'flex items-center justify-between rounded-lg px-3 py-1.5 transition-colors',
+                        active ? 'bg-surface font-medium text-ink shadow-[inset_2px_0_0_var(--brand)]' : 'text-ink/75 hover:bg-surface/70 hover:text-ink',
+                      )}
+                    >
                       {i.label}
-                      {!!count && <span className="rounded-full bg-brand-soft px-1.5 text-xs text-brand">{count}</span>}
+                      {!!count && <span className="min-w-6 rounded-md bg-brand-soft px-1.5 text-center text-xs font-medium tabular-nums text-brand">{count}</span>}
                     </Link>
                   </li>
                 );
@@ -83,15 +90,15 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <RoleGate role="ADMIN">
       {(me) => (
-        <div className="mx-auto flex max-w-[1400px] gap-6 px-4 py-6">
-          <aside className="hidden w-52 shrink-0 md:block">
-            <div className="sticky top-20">
+        <div className="mx-auto flex max-w-[1440px] gap-8 px-4 py-8 sm:px-6">
+          <aside className="hidden w-56 shrink-0 border-r border-line pr-4 md:block">
+            <div className="sticky top-24">
               <Sidebar me={me} />
             </div>
           </aside>
           <div className="min-w-0 flex-1">
-            <details className="mb-4 rounded-lg border border-line bg-surface p-2 md:hidden">
-              <summary className="cursor-pointer text-sm font-medium">Menu</summary>
+            <details className="mb-6 rounded-xl border border-line bg-surface px-4 py-3 md:hidden">
+              <summary className="cursor-pointer text-sm font-medium">Console menu</summary>
               <div className="mt-2">
                 <Sidebar me={me} />
               </div>

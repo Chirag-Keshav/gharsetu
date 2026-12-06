@@ -38,28 +38,30 @@ function RoleInner() {
   if (isLoading || !me || !me.onboarding.needsRole) return <Loading />;
   return (
     <div className="mx-auto max-w-3xl px-4 py-12">
-      <h1 className="text-2xl font-semibold">Welcome{me.user.fullName ? `, ${me.user.fullName.split(' ')[0]}` : ''}! How will you use {brand.productName}?</h1>
-      <p className="mt-1 text-sm text-muted">You can add the other option later from your account menu.</p>
+      <h1 className="font-display text-3xl leading-tight sm:text-[2.5rem]">Welcome{me.user.fullName ? `, ${me.user.fullName.split(' ')[0]}` : ''}! How will you use {brand.productName}?</h1>
+      <p className="mt-2 text-sm text-muted">You can add the other option later from your account menu.</p>
       <div className="mt-4">
         <ErrorAlert error={error} />
       </div>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {[
-          { role: 'OWNER' as const, icon: '🏡', title: 'I own a property', text: 'Maintain it remotely, list it for short stays, or both.' },
-          { role: 'CUSTOMER' as const, icon: '🧳', title: "I'm looking for a property", text: 'Find and book a verified home for your next stay.' },
+          { role: 'OWNER' as const, icon: <><path d="M7 20v-8a5 5 0 0 1 10 0v8" /><path d="M3.5 20h17" /></>, title: 'I own a property', text: 'Maintain it remotely, list it for short stays, or both.' },
+          { role: 'CUSTOMER' as const, icon: <><rect x="4" y="7" width="16" height="12" rx="2" /><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M4 12h16" /></>, title: "I'm looking for a property", text: 'Find and book a verified home for your next stay.' },
         ].map((c) => (
           <button
             key={c.role}
             type="button"
             onClick={() => choose(c.role)}
             disabled={!!busy}
-            className="rounded-2xl border-2 border-line bg-surface p-6 text-left transition hover:border-brand focus-visible:border-brand disabled:opacity-60"
+            className="cursor-pointer rounded-2xl border border-line bg-surface p-6 text-left transition-colors hover:border-brand focus-visible:border-brand disabled:opacity-60"
           >
-            <span className="text-3xl" aria-hidden>
-              {c.icon}
+            <span aria-hidden className="grid h-11 w-11 place-items-center rounded-full bg-brand-soft text-brand">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                {c.icon}
+              </svg>
             </span>
-            <span className="mt-3 block text-lg font-semibold">{c.title}</span>
-            <span className="mt-1 block text-sm text-muted">{c.text}</span>
+            <span className="mt-5 block font-display text-2xl">{c.title}</span>
+            <span className="mt-2 block text-sm leading-relaxed text-muted">{c.text}</span>
             {busy === c.role && <span className="mt-3 block text-sm text-brand">Setting up…</span>}
           </button>
         ))}

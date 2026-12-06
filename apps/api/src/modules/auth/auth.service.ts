@@ -15,6 +15,11 @@ import { RecordsService } from '../../core/records.service';
 import { SessionsService } from '../../core/sessions.service';
 
 const TEST_CODE = '123456';
+
+/** OTP_TEST_MODE gives every number the fixed code, or only the OTP_TEST_PHONES numbers when that is set. */
+export function usesTestCode(env: Pick<Env, 'OTP_TEST_MODE' | 'OTP_TEST_PHONES'>, phoneE164: string): boolean {
+  return env.OTP_TEST_MODE && (!env.OTP_TEST_PHONES || env.OTP_TEST_PHONES.includes(phoneE164));
+}
 const brand = brandFromEnv(process.env);
 
 type UserWithRoles = User & { roles: UserRole[] };
@@ -55,7 +60,7 @@ export class AuthService {
       throw new AppError('RATE_LIMITED', [{ code: 'OTP_COOLDOWN' }]);
     }
 
-    const code = this.env.OTP_TEST_MODE ? TEST_CODE : String(randomInt(0, 10 ** length)).padStart(length, '0');
+    const code = usesTestCode(this.env, phone) ? TEST_CODE : String(randomInt(0, 10 ** length)).padStart(length, '0');
     const id = randomUUID();
     await this.prisma.otpChallenge.create({
       data: {

@@ -1,42 +1,54 @@
 @import 'tailwindcss';
 
-/* Design tokens: light by default, dark via prefers-color-scheme. */
+/*
+ * Design tokens: light by default, dark via prefers-color-scheme.
+ * Palette: forest, linen, ivory, sage, terracotta and sand. Purple is reserved for AI.
+ */
 :root {
-  --canvas: #f7f7f4;
-  --surface: #ffffff;
-  --surface-2: #f1f2ee;
-  --ink: #17201c;
-  --muted: #5d6762;
-  --line: #e1e3dd;
-  --brand: #0f6b5c;
-  --brand-ink: #ffffff;
-  --brand-soft: #e3f1ed;
-  --accent: #c2622d;
+  --canvas: #f4f0e8; /* linen */
+  --surface: #fffefa; /* ivory */
+  --surface-2: #ece6da;
+  --ink: #24352d;
+  --muted: #5c6a61;
+  --line: #e2dacb;
+  --brand: #174f40; /* forest */
+  --brand-ink: #fffefa;
+  --brand-soft: #e3e8df; /* sage tint */
+  --accent: #a55a37; /* terracotta, AA on ivory and with white text */
+  --accent-ink: #fffefa;
+  --sand: #d6a56c;
+  --deep: #12382e; /* deep forest: booking bar, footer */
+  --deep-ink: #f4f0e8;
   --danger: #b42318;
-  --danger-soft: #fdecea;
-  --warn: #8a5a00;
-  --warn-soft: #fff4dc;
-  --ok: #17703a;
-  --ok-soft: #e5f4ea;
-  --info: #1d4f91;
-  --info-soft: #e7eefa;
-  --ai: #5b3cc4;
-  --ai-soft: #efeafd;
+  --danger-soft: #fbe8e5;
+  --warn: #93560a;
+  --warn-soft: #faeeda;
+  --ok: #2f7a3e;
+  --ok-soft: #e4f1e3;
+  --info: #2d5e8c;
+  --info-soft: #e4ecf5;
+  --ai: #6a4fc9;
+  --ai-soft: #f0ebfb;
+  --shadow: rgb(36 53 45 / 0.14);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --canvas: #0f1412;
-    --surface: #161d1a;
-    --surface-2: #1d2622;
-    --ink: #e8ece9;
-    --muted: #9aa59f;
-    --line: #2a3530;
-    --brand: #3fb59c;
-    --brand-ink: #06231d;
-    --brand-soft: #173a32;
-    --accent: #e58a55;
+    --canvas: #0f1512;
+    --surface: #161e1a;
+    --surface-2: #1e2823;
+    --ink: #ece7dc;
+    --muted: #a2aca5;
+    --line: #2b3630;
+    --brand: #7dba9f;
+    --brand-ink: #0b1e17;
+    --brand-soft: #1a3129;
+    --accent: #e19c77;
+    --accent-ink: #2a140a;
+    --sand: #d6a56c;
+    --deep: #0b1a15;
+    --deep-ink: #ece7dc;
     --danger: #f2877e;
     --danger-soft: #3a1c1a;
     --warn: #f0c25b;
@@ -47,6 +59,7 @@
     --info-soft: #182840;
     --ai: #b7a5ff;
     --ai-soft: #251e42;
+    --shadow: rgb(0 0 0 / 0.45);
     color-scheme: dark;
   }
 }
@@ -62,6 +75,10 @@
   --color-brand-ink: var(--brand-ink);
   --color-brand-soft: var(--brand-soft);
   --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-sand: var(--sand);
+  --color-deep: var(--deep);
+  --color-deep-ink: var(--deep-ink);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-warn: var(--warn);
@@ -72,7 +89,11 @@
   --color-info-soft: var(--info-soft);
   --color-ai: var(--ai);
   --color-ai-soft: var(--ai-soft);
-  --font-sans: ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
+  --font-sans:
+    var(--font-inter), ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial,
+    sans-serif;
+  --font-display: var(--font-serif-display), 'Iowan Old Style', Georgia, serif;
+  --shadow-float: 0 24px 48px -28px var(--shadow), 0 2px 6px -2px var(--shadow);
 }
 
 html {
@@ -87,9 +108,31 @@ body {
   line-height: 1.5;
 }
 
+:is(h1, h2, h3) {
+  text-wrap: balance;
+}
+
 :focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
+}
+
+/* Photographs sit in a soft vignette so they read as one set, whatever the source. */
+.vignette {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.vignette::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 90% 80% at 50% 45%,
+    transparent 50%,
+    rgb(18 26 21 / var(--vignette, 0.42)) 100%
+  );
 }
 
 /* Field validation feedback only after interaction (:user-invalid), never colour-only. */
@@ -109,7 +152,7 @@ dialog {
   margin: auto;
 }
 dialog::backdrop {
-  background: rgb(10 14 12 / 0.55);
+  background: rgb(12 22 18 / 0.55);
 }
 
 .prose-text p + p {

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AI_LABEL } from '@propcare/shared';
 import { ApiError, describeError, openAttachment, post, uploadFile, useApi } from '@/lib/api';
 import { ago, dateTimeLabel } from '@/lib/format';
-import { Alert, Badge, Button, Card, Checkbox, cx, ErrorAlert, Form, Loading } from './ui';
+import { AiMark, Alert, Badge, Button, Card, Checkbox, cx, ErrorAlert, FileIcon, Form, Loading } from './ui';
 
 // --- messages ------------------------------------------------------------------------------------------
 interface Message {
@@ -60,7 +60,7 @@ export function MessageThread({
             {m.masked && <p className="mt-1 text-xs text-muted">Contact details are hidden until the booking is confirmed.</p>}
             {m.attachments.map((a) => (
               <button key={a.id} type="button" onClick={() => openAttachment(a.id)} className="mt-1 block text-xs font-medium text-brand underline">
-                📎 {a.filename}
+                <FileIcon /> {a.filename}
               </button>
             ))}
           </div>
@@ -172,7 +172,7 @@ export function FileUploader({
         }}
       />
       <Button type="button" variant="secondary" size={compact ? 'sm' : 'md'} onClick={() => input.current?.click()} disabled={items.length >= max}>
-        📎 {label}
+        <FileIcon /> {label}
       </Button>
       {items.length > 0 && (
         <ul className="mt-2 space-y-1 text-sm">
@@ -292,7 +292,7 @@ export function AiPanel<T = Record<string, unknown>>({
     <section className="rounded-xl border border-ai/30 bg-ai-soft/50 p-4" aria-label={title}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
-          <span aria-hidden>✨</span> {title}
+          <span className="text-ai"><AiMark /></span> {title}
         </h3>
         <Badge tone="info" className="!border-ai/30 !bg-surface !text-ai">
           {AI_LABEL}
@@ -359,6 +359,68 @@ export function Timeline({ items }: { items: Array<{ from: string | null; to: st
         </li>
       ))}
     </ol>
+  );
+}
+
+const CARE_STEPS = ['Reported', 'Reviewed', 'Quote', 'Approved', 'Scheduled', 'In progress', 'Owner check', 'Done'];
+const REQUEST_STEP: Record<string, number> = { SUBMITTED: 0, UNDER_REVIEW: 1, NEEDS_INFORMATION: 1, INSPECTION_SCHEDULED: 1, QUOTATION_DRAFT: 2, QUOTATION_SENT: 2, APPROVED: 3 };
+const WORK_STEP: Record<string, number> = { DRAFT: 4, SCHEDULED: 4, ASSIGNED: 4, IN_PROGRESS: 5, BLOCKED: 5, SUBMITTED_FOR_REVIEW: 5, REWORK_REQUIRED: 5, READY_FOR_OWNER_REVIEW: 6, COMPLETED: 7 };
+
+/**
+ * Where a care request is, as one line of steps. Display only: it reads the request and latest
+ * work-order statuses and never changes them. Closed requests (rejected, cancelled) show nothing.
+ */
+export function CareLifecycle({ status, workOrders }: { status: string; workOrders: Array<{ status: string }> }) {
+  let step = REQUEST_STEP[status];
+  if (step === undefined && status === 'WORK_ORDER_CREATED') {
+    const latest = [...workOrders].reverse().find((w) => w.status !== 'CANCELLED');
+    step = latest ? (WORK_STEP[latest.status] ?? 4) : 4;
+  }
+  if (step === undefined) return null;
+  const done = step === CARE_STEPS.length - 1;
+  return (
+    <nav aria-label="Request progress" className="mb-8 rounded-xl border border-line bg-surface px-5 py-4">
+      <p className="text-sm sm:hidden">
+        <span className="text-muted">
+          Step {step + 1} of {CARE_STEPS.length}:
+        </span>{' '}
+        <span className="font-medium">{CARE_STEPS[step]}</span>
+      </p>
+      <div aria-hidden className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2 sm:hidden">
+        <div className="h-full rounded-full bg-brand" style={{ width: `${((step + 1) / CARE_STEPS.length) * 100}%` }} />
+      </div>
+      <ol className="hidden grid-cols-8 sm:grid">
+        {CARE_STEPS.map((label, i) => {
+          const state = i < step || done ? 'done' : i === step ? 'current' : 'todo';
+          return (
+            <li key={label} aria-current={state === 'current' ? 'step' : undefined} className="relative flex flex-col items-center text-center">
+              {i > 0 && <span aria-hidden className={cx('absolute right-1/2 top-3 h-px w-full -translate-y-1/2', i <= step ? 'bg-brand' : 'bg-line')} />}
+              <span
+                aria-hidden
+                className={cx(
+                  'relative grid h-6 w-6 place-items-center rounded-full border text-[11px]',
+                  state === 'done' && 'border-brand bg-brand text-brand-ink',
+                  state === 'current' && 'border-accent bg-surface ring-4 ring-accent/15',
+                  state === 'todo' && 'border-line bg-surface',
+                )}
+              >
+                {state === 'done' ? (
+                  <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M5 10.5l3 3 7-7" />
+                  </svg>
+                ) : state === 'current' ? (
+                  <span className="h-2 w-2 rounded-full bg-accent" />
+                ) : null}
+              </span>
+              <span className={cx('mt-2 text-xs', state === 'todo' ? 'text-muted' : 'font-medium text-ink')}>
+                {label}
+                {state === 'done' && <span className="sr-only"> (done)</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
   );
 }
 

@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from 'react';
 import { AI_LABEL, statusLabel } from '@propcare/shared';
 import { api, describeError, post } from '@/lib/api';
 import { inr, todayIst } from '@/lib/format';
-import { Button, cx, Form } from './ui';
+import { AiMark, Button, cx, Form } from './ui';
 
 export interface SearchValues {
   q?: string;
@@ -22,8 +22,8 @@ function toQuery(v: Record<string, string | number | string[] | null | undefined
   return p.toString();
 }
 
-/** Location with autosuggest (published listings only), dates and guests. */
-export function SearchForm({ initial = {}, compact = false }: { initial?: SearchValues; compact?: boolean }) {
+/** Location with autosuggest (published listings only), dates and guests. `dark` sits on the homepage hero. */
+export function SearchForm({ initial = {}, compact = false, dark = false }: { initial?: SearchValues; compact?: boolean; dark?: boolean }) {
   const router = useRouter();
   const listId = useId();
   const [q, setQ] = useState(initial.q ?? '');
@@ -42,22 +42,29 @@ export function SearchForm({ initial = {}, compact = false }: { initial?: Search
     return () => clearTimeout(t);
   }, [q]);
 
+  const cell = cx('flex flex-col rounded-lg px-4 py-2 transition-colors sm:rounded-none', dark ? 'hover:bg-white/5 sm:border-white/15' : 'hover:bg-surface-2 sm:border-line', 'sm:[&:not(:first-child)]:border-l');
+  const cellLabel = cx('text-xs font-medium', dark ? 'text-deep-ink/65' : 'text-muted');
+  const input = cx('bg-transparent text-sm outline-none', dark && 'text-deep-ink placeholder:text-deep-ink/50');
   return (
     <Form
       onSubmit={() => router.push(`/search?${toQuery({ q, checkIn, checkOut: checkIn ? checkOut : '', guests })}`)}
-      className={cx('grid gap-2 rounded-2xl border border-line bg-surface p-2 shadow-sm', compact ? 'sm:grid-cols-[2fr_1fr_1fr_0.7fr_auto]' : 'sm:grid-cols-[2fr_1fr_1fr_0.7fr_auto] sm:p-3')}
+      className={cx(
+        'grid items-stretch gap-1 rounded-xl p-2 shadow-float sm:grid-cols-[2fr_1fr_1fr_0.7fr_auto] sm:gap-0',
+        dark ? 'bg-deep text-deep-ink [color-scheme:dark]' : 'border border-line bg-surface',
+        !compact && 'sm:p-2.5',
+      )}
     >
-      <label className="flex flex-col rounded-xl px-3 py-1.5 hover:bg-surface-2">
-        <span className="text-xs font-medium text-muted">Where</span>
-        <input value={q} onChange={(e) => setQ(e.target.value)} list={listId} placeholder="City, area or state" className="bg-transparent text-sm outline-none" autoComplete="off" />
+      <label className={cell}>
+        <span className={cellLabel}>Where</span>
+        <input value={q} onChange={(e) => setQ(e.target.value)} list={listId} placeholder="City, area or state" className={input} autoComplete="off" />
         <datalist id={listId}>
           {suggestions.map((s) => (
             <option key={s} value={s} />
           ))}
         </datalist>
       </label>
-      <label className="flex flex-col rounded-xl px-3 py-1.5 hover:bg-surface-2">
-        <span className="text-xs font-medium text-muted">Check-in</span>
+      <label className={cell}>
+        <span className={cellLabel}>Check-in</span>
         <input
           type="date"
           value={checkIn}
@@ -66,19 +73,19 @@ export function SearchForm({ initial = {}, compact = false }: { initial?: Search
             setCheckIn(e.target.value);
             if (checkOut && checkOut <= e.target.value) setCheckOut('');
           }}
-          className="bg-transparent text-sm outline-none"
+          className={input}
         />
       </label>
-      <label className="flex flex-col rounded-xl px-3 py-1.5 hover:bg-surface-2">
-        <span className="text-xs font-medium text-muted">Check-out</span>
-        <input type="date" value={checkOut} min={checkIn || todayIst(1)} required={!!checkIn} onChange={(e) => setCheckOut(e.target.value)} className="bg-transparent text-sm outline-none" />
+      <label className={cell}>
+        <span className={cellLabel}>Check-out</span>
+        <input type="date" value={checkOut} min={checkIn || todayIst(1)} required={!!checkIn} onChange={(e) => setCheckOut(e.target.value)} className={input} />
       </label>
-      <label className="flex flex-col rounded-xl px-3 py-1.5 hover:bg-surface-2">
-        <span className="text-xs font-medium text-muted">Guests</span>
-        <input type="number" min={1} max={50} value={guests} onChange={(e) => setGuests(e.target.value)} className="w-full bg-transparent text-sm outline-none" />
+      <label className={cell}>
+        <span className={cellLabel}>Guests</span>
+        <input type="number" min={1} max={50} value={guests} onChange={(e) => setGuests(e.target.value)} className={cx('w-full', input)} />
       </label>
-      <Button type="submit" size="lg" className="h-full min-h-12">
-        Search
+      <Button type="submit" size="lg" variant={dark ? 'accent' : 'primary'} className="h-full min-h-12 sm:ml-2">
+        Search stays
       </Button>
     </Form>
   );
@@ -110,9 +117,9 @@ export function NaturalLanguageSearch() {
 
   const chips: Array<[keyof NlFilters, string]> = filters
     ? ([
-        ['q', filters.q ? `📍 ${filters.q}` : ''],
-        ['checkIn', filters.checkIn ? `📅 ${filters.checkIn} → ${filters.checkOut ?? '?'}` : ''],
-        ['guests', filters.guests ? `👥 ${filters.guests} guests` : ''],
+        ['q', filters.q ? `In ${filters.q}` : ''],
+        ['checkIn', filters.checkIn ? `${filters.checkIn} → ${filters.checkOut ?? '?'}` : ''],
+        ['guests', filters.guests ? `${filters.guests} guests` : ''],
         ['maxPricePaise', filters.maxPricePaise ? `≤ ${inr(filters.maxPricePaise)} / night` : ''],
         ['propertyType', filters.propertyType ? statusLabel(filters.propertyType) : ''],
         ['bedrooms', filters.bedrooms ? `${filters.bedrooms}+ bedrooms` : ''],
@@ -142,7 +149,7 @@ export function NaturalLanguageSearch() {
   };
 
   return (
-    <div className="rounded-2xl border border-ai/30 bg-ai-soft/60 p-3">
+    <div className="rounded-xl border border-ai/25 bg-ai-soft/60 p-3">
       <Form
         className="flex flex-col gap-2 sm:flex-row"
         onSubmit={async () => {
@@ -170,8 +177,9 @@ export function NaturalLanguageSearch() {
           placeholder="Try: a villa in Goa for 6 with a pool next weekend under ₹15,000"
           className="h-11 flex-1 rounded-lg border border-line bg-surface px-3 text-sm"
         />
-        <Button type="submit" variant="ai" busy={busy}>
-          ✨ Understand my search
+        <Button type="submit" variant="ai" busy={busy} className="h-11">
+          {!busy && <AiMark />}
+          Understand my search
         </Button>
       </Form>
       {error && <p className="mt-2 text-sm text-danger">{error}</p>}
@@ -181,7 +189,7 @@ export function NaturalLanguageSearch() {
           <div className="mt-2 flex flex-wrap gap-2">
             {chips.length === 0 && <span className="text-sm text-muted">No filters found — try adding a place or dates.</span>}
             {chips.map(([key, label]) => (
-              <span key={key} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-3 py-1 text-sm">
+              <span key={key} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-sm">
                 {label}
                 <button type="button" onClick={() => remove(key)} aria-label={`Remove ${label}`} className="text-muted hover:text-danger">
                   ✕

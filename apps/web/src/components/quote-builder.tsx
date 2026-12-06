@@ -90,7 +90,7 @@ export function QuoteBuilder({ requestId, draft, finance, onSaved }: { requestId
         </AiPanel>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[860px] text-sm">
-            <thead className="text-left text-xs uppercase text-muted">
+            <thead className="text-left text-xs text-muted">
               <tr>
                 <th className="pb-1">Description</th>
                 <th className="pb-1">Type</th>

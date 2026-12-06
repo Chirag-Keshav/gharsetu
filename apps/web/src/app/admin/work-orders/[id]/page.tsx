@@ -4,7 +4,7 @@ import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { allowedTargets, BLOCKED_REASONS, REPORT_SOURCES, statusLabel, workOrderMachine, type WorkOrderStatus } from '@propcare/shared';
 import { AiPanel, FileUploader, Timeline } from '@/components/shared';
-import { Alert, Button, Card, Checkbox, ErrorAlert, Form, KeyValue, Loading, Modal, PageHeader, SelectField, StatusBadge, TextArea, TextField } from '@/components/ui';
+import { Alert, Button, Card, Checkbox, ErrorAlert, FileIcon, Form, KeyValue, Loading, Modal, PageHeader, SelectField, StatusBadge, TextArea, TextField } from '@/components/ui';
 import { api, del, openAttachment, post, useApi } from '@/lib/api';
 import { dateTimeLabel, fromLocalInput, inr, toLocalInput } from '@/lib/format';
 import { hasFlag, useMe } from '@/lib/session';
@@ -306,7 +306,7 @@ export default function AdminWorkOrder() {
               {w.evidence.map((e) => (
                 <li key={e.id}>
                   <button type="button" onClick={() => openAttachment(e.id)} className="rounded-md border border-line px-2 py-1 text-xs hover:bg-surface-2">
-                    📷 {statusLabel(e.evidencePhase)} · {e.filename}
+                    <FileIcon kind="photo" /> {statusLabel(e.evidencePhase)} · {e.filename}
                   </button>
                 </li>
               ))}

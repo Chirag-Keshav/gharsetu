@@ -146,10 +146,10 @@ function Trip() {
   const { data: b, error, isLoading, mutate } = useApi<CustomerBooking>(`/bookings/${id}`, { refreshInterval: (d) => (d?.status === 'AWAITING_PAYMENT' || sp.get('payment') ? 4000 : 0) });
   const pay = useAction();
   if (isLoading) return <Loading />;
-  if (error || !b) return <div className="mx-auto max-w-4xl px-4 py-8"><ErrorAlert error={error ?? new Error('Booking not found.')} /></div>;
+  if (error || !b) return <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6"><ErrorAlert error={error ?? new Error('Booking not found.')} /></div>;
   const payment = sp.get('payment');
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <PageHeader
         title={b.listing.title}
         subtitle={

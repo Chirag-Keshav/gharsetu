@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { ErrorAlert, Loading, PageHeader, Stat, StatusBadge, Table } from '@/components/ui';
+import { ErrorAlert, Figure, Figures, Loading, PageHeader, StatusBadge, Table } from '@/components/ui';
 import { useApi } from '@/lib/api';
 import { dateLabel, inr, pct } from '@/lib/format';
 
@@ -28,12 +28,17 @@ export default function Earnings() {
   return (
     <>
       <PageHeader title="Earnings" subtitle="Payouts are released after each stay completes, once any issue window has passed." />
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Paid out" value={inr(sum((p) => p.status === 'PAID'))} tone="ok" />
-        <Stat label="Upcoming" value={inr(sum((p) => ['PENDING', 'ELIGIBLE'].includes(p.status)))} />
-        <Stat label="Under review" value={inr(sum((p) => p.status === 'ON_HOLD'))} tone={sum((p) => p.status === 'ON_HOLD') ? 'warn' : undefined} />
-        <Stat label="Your commission rate" value={commission.data ? pct(commission.data.effectiveBps) : '—'} hint={commission.data ? (commission.data.hasOverride ? 'Your agreed rate' : commission.data.benchmarkBps ? `Typical platforms charge about ${pct(commission.data.benchmarkBps)}` : undefined) : undefined} />
-      </div>
+      <Figures className="mb-8">
+        <Figure label="Paid out" value={inr(sum((p) => p.status === 'PAID'))} />
+        <Figure label="Upcoming" value={inr(sum((p) => ['PENDING', 'ELIGIBLE'].includes(p.status)))} />
+        <Figure label="Under review" value={inr(sum((p) => p.status === 'ON_HOLD'))} note={sum((p) => p.status === 'ON_HOLD') ? 'Our team is checking these' : undefined} />
+        <Figure
+          label="Your commission rate"
+          value={commission.data ? pct(commission.data.effectiveBps) : '—'}
+          noteTone="muted"
+          note={commission.data ? (commission.data.hasOverride ? 'Your agreed rate' : commission.data.benchmarkBps ? `Typical platforms charge about ${pct(commission.data.benchmarkBps)}` : undefined) : undefined}
+        />
+      </Figures>
       {payouts.isLoading && <Loading />}
       <ErrorAlert error={payouts.error} />
       <Table

@@ -11,6 +11,9 @@ export function configureApp(app: INestApplication): void {
   const http = app.getHttpAdapter().getInstance() as express.Express;
   http.disable('x-powered-by');
   http.set('trust proxy', 1);
+  // Browsers normally reach the API through the web app's same-origin /api proxy. Direct calls are
+  // allowed only from the configured web origin, never from anywhere else.
+  app.enableCors({ origin: env.WEB_ORIGIN, credentials: true });
 
   app.use((_req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');

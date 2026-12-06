@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { statusLabel } from '@propcare/shared';
-import { Button, Card, Empty, ErrorAlert, Loading, PageHeader, SelectField, StatusBadge, TextField } from '@/components/ui';
+import { Button, Card, Empty, ErrorAlert, FileIcon, Loading, PageHeader, SelectField, StatusBadge, TextField } from '@/components/ui';
 import { openAttachment, post, useApi } from '@/lib/api';
 import { ago } from '@/lib/format';
 import { useAction } from '@/lib/use-action';
@@ -42,7 +42,7 @@ export default function Verifications() {
               {v.documents.map((d) => (
                 <li key={d.id}>
                   <button type="button" className="rounded-md border border-line px-2 py-1 text-xs hover:bg-surface-2" onClick={() => openAttachment(d.attachmentId)}>
-                    📄 {statusLabel(d.docType)}
+                    <FileIcon kind="document" /> {statusLabel(d.docType)}
                   </button>
                 </li>
               ))}

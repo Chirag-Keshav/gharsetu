@@ -20,7 +20,7 @@ export default function OwnerLayout({ children }: { children: ReactNode }) {
     <RoleGate role="OWNER">
       {(me) => (
         <NeedsMode me={me}>
-          <div className="mx-auto max-w-6xl px-4 py-8">{children}</div>
+          <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">{children}</div>
         </NeedsMode>
       )}
     </RoleGate>

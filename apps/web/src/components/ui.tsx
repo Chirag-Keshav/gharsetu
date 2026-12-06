@@ -19,22 +19,24 @@ import { statusLabel, toneOf, type Tone } from '@/lib/format';
 
 export const cx = (...c: Array<string | false | null | undefined>) => c.filter(Boolean).join(' ');
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'ai';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'ai' | 'accent';
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand text-brand-ink hover:opacity-90',
-  secondary: 'bg-surface text-ink border border-line hover:bg-surface-2',
+  primary: 'bg-brand text-brand-ink hover:bg-brand/90',
+  secondary: 'bg-surface text-ink border border-line hover:border-ink/30',
   ghost: 'text-ink hover:bg-surface-2',
-  danger: 'bg-danger text-white hover:opacity-90',
-  ai: 'bg-ai-soft text-ai border border-ai/30 hover:opacity-90',
+  danger: 'bg-danger text-white hover:bg-danger/90',
+  ai: 'bg-ai-soft text-ai border border-ai/30 hover:border-ai/60',
+  accent: 'bg-accent text-accent-ink hover:bg-accent/90',
 };
-const SIZES = { sm: 'h-8 px-3 text-sm', md: 'h-10 px-4 text-sm', lg: 'h-12 px-6 text-base' };
+const SIZES = { sm: 'h-8 px-3 text-[13px]', md: 'h-10 px-4 text-sm', lg: 'h-12 px-6 text-[15px]' };
+const BUTTON = 'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50';
 
 export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: keyof typeof SIZES; busy?: boolean }>(
   function Button({ variant = 'primary', size = 'md', busy, className, children, disabled, ...rest }, ref) {
     return (
       <button
         ref={ref}
-        className={cx('inline-flex items-center justify-center gap-2 rounded-lg font-medium transition disabled:cursor-not-allowed disabled:opacity-50', VARIANTS[variant], SIZES[size], className)}
+        className={cx(BUTTON, VARIANTS[variant], SIZES[size], className)}
         disabled={disabled || busy}
         aria-busy={busy || undefined}
         {...rest}
@@ -48,7 +50,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLBut
 
 export function LinkButton({ href, variant = 'primary', size = 'md', className, children }: { href: string; variant?: Variant; size?: keyof typeof SIZES; className?: string; children: ReactNode }) {
   return (
-    <Link href={href} className={cx('inline-flex items-center justify-center gap-2 rounded-lg font-medium transition', VARIANTS[variant], SIZES[size], className)}>
+    <Link href={href} className={cx(BUTTON, VARIANTS[variant], SIZES[size], className)}>
       {children}
     </Link>
   );
@@ -76,18 +78,23 @@ const TONE_CLASSES: Record<Tone, string> = {
 };
 
 export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
-  return <span className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium', TONE_CLASSES[tone], className)}>{children}</span>;
+  return <span className={cx('inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium', TONE_CLASSES[tone], className)}>{children}</span>;
 }
 
 export function StatusBadge({ status, label }: { status: string | null | undefined; label?: string }) {
   if (!status) return null;
-  return <Badge tone={toneOf(status)}>{label ?? statusLabel(status)}</Badge>;
+  return (
+    <Badge tone={toneOf(status)}>
+      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
+      {label ?? statusLabel(status)}
+    </Badge>
+  );
 }
 
 export function Alert({ tone = 'info', title, children }: { tone?: Exclude<Tone, 'brand'>; title?: string; children?: ReactNode }) {
   const icon = { ok: '✓', warn: '!', danger: '⚠', info: 'ℹ', neutral: '•' }[tone];
   return (
-    <div role={tone === 'danger' ? 'alert' : 'status'} className={cx('flex gap-3 rounded-lg border p-3 text-sm', TONE_CLASSES[tone])}>
+    <div role={tone === 'danger' ? 'alert' : 'status'} className={cx('flex gap-3 rounded-xl border px-4 py-3 text-sm', TONE_CLASSES[tone])}>
       <span aria-hidden className="font-bold">{icon}</span>
       <div className="min-w-0 flex-1">
         {title && <p className="font-semibold">{title}</p>}
@@ -110,28 +117,28 @@ export function Card({ title, actions, children, className, padded = true }: { t
   return (
     <section className={cx('rounded-xl border border-line bg-surface', className)}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
-          {typeof title === 'string' ? <h2 className="text-base font-semibold">{title}</h2> : title}
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
+          {typeof title === 'string' ? <h2 className="text-[15px] font-semibold">{title}</h2> : title}
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </header>
       )}
-      <div className={cx(padded && 'p-4')}>{children}</div>
+      <div className={cx(padded && 'p-5')}>{children}</div>
     </section>
   );
 }
 
 export function PageHeader({ title, subtitle, actions, back }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
   return (
-    <div className="mb-6">
+    <div className="mb-8">
       {back && (
-        <Link href={back.href} className="mb-2 inline-block text-sm text-muted hover:text-ink">
-          ← {back.label}
+        <Link href={back.href} className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
+          <span aria-hidden>←</span> {back.label}
         </Link>
       )}
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          {subtitle && <div className="mt-1 text-sm text-muted">{subtitle}</div>}
+          <h1 className="font-display text-3xl leading-tight tracking-[-0.01em] sm:text-[2.5rem]">{title}</h1>
+          {subtitle && <div className="mt-2 text-sm text-muted">{subtitle}</div>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
@@ -141,8 +148,12 @@ export function PageHeader({ title, subtitle, actions, back }: { title: ReactNod
 
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed border-line bg-surface p-8 text-center">
-      <p className="font-medium">{title}</p>
+    <div className="rounded-xl border border-dashed border-line bg-surface px-8 py-10 text-center">
+      <svg viewBox="0 0 40 40" aria-hidden className="mx-auto mb-3 h-10 w-10 text-sand">
+        <path d="M12 33V19a8 8 0 0 1 16 0v14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M7 33h26" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+      <p className="font-display text-xl">{title}</p>
       {children && <div className="mt-1 text-sm text-muted">{children}</div>}
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -164,13 +175,76 @@ export function KeyValue({ items, columns = 2 }: { items: Array<[ReactNode, Reac
 
 export function Stat({ label, value, hint, href, tone }: { label: string; value: ReactNode; hint?: ReactNode; href?: string; tone?: Tone }) {
   const body = (
-    <div className={cx('h-full rounded-xl border bg-surface p-4', tone && tone !== 'neutral' ? TONE_CLASSES[tone] : 'border-line', href && 'transition hover:border-brand')}>
-      <p className="text-xs font-medium uppercase tracking-wide text-muted">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-ink">{value}</p>
+    <div className={cx('h-full rounded-xl border bg-surface p-5', tone && tone !== 'neutral' ? TONE_CLASSES[tone] : 'border-line', href && 'transition-colors hover:border-brand')}>
+      <p className="text-sm text-muted">{label}</p>
+      <p className="mt-1.5 font-display text-[1.75rem] leading-tight tabular-nums text-ink">{value}</p>
       {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
     </div>
   );
   return href ? <Link href={href}>{body}</Link> : body;
+}
+
+/** Marks AI-generated content. Inherits colour, so place it inside text-ai. */
+export function AiMark({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className={cx('shrink-0', className)} fill="currentColor">
+      <path d="M12 3l1.6 4.9L18.5 9.5l-4.9 1.6L12 16l-1.6-4.9L5.5 9.5l4.9-1.6L12 3Zm6 11l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8L18 14Z" />
+    </svg>
+  );
+}
+
+/** Line icon for files: an attachment, a work photo or a document. Decorative; the file name carries the meaning. */
+export function FileIcon({ kind = 'attachment' }: { kind?: 'attachment' | 'photo' | 'document' }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="inline-block h-4 w-4 shrink-0 align-[-3px] text-muted" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      {kind === 'photo' ? (
+        <>
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <circle cx="9" cy="10" r="1.5" />
+          <path d="m21 16-5-5-8 8" />
+        </>
+      ) : kind === 'document' ? (
+        <>
+          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" />
+          <path d="M14 3v5h5M9 13h6M9 17h6" />
+        </>
+      ) : (
+        <path d="m21 11-8.6 8.6a5 5 0 0 1-7-7L14 4a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4L15.5 7" />
+      )}
+    </svg>
+  );
+}
+
+/** Trailing arrow for list rows that open a detail page. */
+export function Chevron() {
+  return (
+    <svg aria-hidden viewBox="0 0 20 20" className="h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M8 5l5 5-5 5" />
+    </svg>
+  );
+}
+
+/** Headline figures in one panel, separated by hairlines rather than boxed one by one. Up to four. */
+export function Figures({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cx('grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-surface lg:grid-cols-4', className)}>{children}</div>;
+}
+
+export function Figure({ label, value, href, note, noteTone = 'warn' }: { label: string; value: ReactNode; href?: string; note?: ReactNode; noteTone?: 'warn' | 'danger' | 'muted' }) {
+  const body = (
+    <>
+      <span className="block text-sm text-muted">{label}</span>
+      <span className="mt-1 block font-display text-[1.75rem] leading-tight tabular-nums">{value}</span>
+      {note && <span className={cx('mt-1 block text-xs', { danger: 'text-danger', warn: 'text-warn', muted: 'text-muted' }[noteTone])}>{note}</span>}
+    </>
+  );
+  const cell = 'block px-5 py-4 [&:nth-child(n+2)]:border-l [&:nth-child(n+2)]:border-line max-lg:[&:nth-child(3)]:border-l-0 max-lg:[&:nth-child(n+3)]:border-t';
+  return href ? (
+    <Link href={href} className={cx(cell, 'transition-colors hover:bg-surface-2')}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cell}>{body}</div>
+  );
 }
 
 // --- forms -------------------------------------------------------------------------------------------
@@ -224,7 +298,7 @@ export function Form({ onSubmit, children, className, ...rest }: Omit<FormHTMLAt
   );
 }
 
-const control = 'block w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/70 disabled:opacity-60';
+const control = 'block w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink transition-colors placeholder:text-muted/70 hover:border-ink/25 disabled:opacity-60';
 
 interface FieldProps {
   label: ReactNode;
@@ -336,10 +410,10 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
       // Progressive enhancement: light dismiss where `closedby` is supported.
       {...({ closedby: 'any' } as Record<string, string>)}
       onClose={onClose}
-      className={cx('w-[calc(100%-2rem)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-xl', wide ? 'max-w-3xl' : 'max-w-lg')}
+      className={cx('w-[calc(100%-2rem)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-float', wide ? 'max-w-3xl' : 'max-w-lg')}
     >
-      <div className="flex items-center justify-between border-b border-line px-5 py-3">
-        <h2 id={titleId} className="text-lg font-semibold">
+      <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
+        <h2 id={titleId} className="font-display text-xl">
           {title}
         </h2>
         <button type="button" onClick={onClose} className="rounded-md px-2 py-1 text-muted hover:bg-surface-2" aria-label="Close">
@@ -355,7 +429,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
 // --- tabs ------------------------------------------------------------------------------------------
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: Array<{ id: T; label: ReactNode }>; value: T; onChange: (id: T) => void }) {
   return (
-    <div role="tablist" className="mb-4 flex gap-1 overflow-x-auto border-b border-line">
+    <div role="tablist" className="mb-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line">
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -377,10 +451,10 @@ export function Table({ head, rows, empty }: { head: ReactNode[]; rows: ReactNod
   return (
     <div className="overflow-x-auto rounded-xl border border-line bg-surface">
       <table className="w-full min-w-[640px] text-left text-sm">
-        <thead className="bg-surface-2 text-xs uppercase tracking-wide text-muted">
+        <thead className="border-b border-line text-xs text-muted">
           <tr>
             {head.map((h, i) => (
-              <th key={i} scope="col" className="px-3 py-2 font-medium">
+              <th key={i} scope="col" className="px-3 py-2.5 font-medium">
                 {h}
               </th>
             ))}
